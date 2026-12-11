@@ -19,16 +19,20 @@
         pkgs = nixpkgs.legacyPackages.${system};
       in {
         devShells.default = pkgs.mkShell {
-          packages = with pkgs; [
-            qt6.qtbase
-            qt6.qtdeclarative
-            qt6.qtwayland
-          ];
+          QS_NO_RELOAD_POPUP = 1;
 
           shellHook = ''
             export QML2_IMPORT_PATH="${pkgs.qt6.qtdeclarative}/lib/qt6/qml:${pkgs.quickshell}/lib/qt6/qml"
             export QML_IMPORT_PATH="$QML2_IMPORT_PATH"
           '';
+
+          packages = with pkgs; [
+            qt6.qtbase
+            qt6.qtdeclarative
+            qt6.qtwayland
+
+            just
+          ];
         };
       }
     );
