@@ -1,5 +1,6 @@
 pragma Singleton
 import Quickshell
+import qs.config
 import qs.services
 
 Singleton {
@@ -19,7 +20,7 @@ Singleton {
         return modeOf(q) === "apps" ? q : q.slice(1).trim();
     }
 
-    // side effect on mode change
+    // refresh whatever the mode needs; called on mode change and on every show
     function enter(mode) {
         if (mode === "clip")
             Clipboard.reload();
@@ -49,47 +50,13 @@ Singleton {
         };
     })
 
-    readonly property var commandItems: [
-        {
-            id: "cmd:lock",
-            icon: "system-lock-screen",
-            title: "Lock",
-            cmd: ["loginctl", "lock-session"]
-        },
-        {
-            id: "cmd:suspend",
-            icon: "system-suspend",
-            title: "Suspend",
-            cmd: ["systemctl", "suspend"]
-        },
-        {
-            id: "cmd:reboot",
-            icon: "system-reboot",
-            title: "Reboot",
-            cmd: ["systemctl", "reboot"]
-        },
-        {
-            id: "cmd:poweroff",
-            icon: "system-shutdown",
-            title: "Power off",
-            cmd: ["systemctl", "poweroff"]
-        }
-    ].map(c => ({
-                id: c.id,
-                icon: c.icon,
-                title: c.title,
-                subtitle: "Session",
-                key: c.title.toLowerCase(),
-                run: () => Quickshell.execDetached(c.cmd)
-            }))
-
     function resolve(q) {
         const t = termOf(q);
         switch (modeOf(q)) {
         case "clip":
             return Matcher.filter(clipItems, t, limit);
         case "list":
-            return Matcher.filter(commandItems, t, limit);
+            return Matcher.filter(Commands.items, t, limit);
         case "run":
             return t ? [
                 {

@@ -11,7 +11,6 @@ Rectangle {
     property int maxListHeight: 480
 
     property int index: 0
-    property string selectedId: ""
     readonly property var current: items[index] ?? null
 
     readonly property string status: items.length > 0 ? "" : loading ? "Loading…" : text.trim() !== "" ? "No results" : ""
@@ -25,22 +24,17 @@ Rectangle {
         input.forceActiveFocus();
     }
 
-    function select(i) {
-        index = i;
-        selectedId = items[i]?.id ?? "";
-    }
-
     // single entry point for every action
     function handle(name) {
         const n = items.length;
         switch (name) {
         case "next":
             if (n)
-                select((index + 1) % n);
+                index = (index + 1) % n;
             break;
         case "prev":
             if (n)
-                select((index - 1 + n) % n);
+                index = (index - 1 + n) % n;
             break;
         case "accept":
             if (current)
@@ -53,22 +47,12 @@ Rectangle {
     }
 
     // typing resets to the top result
-    onTextChanged: {
-        selectedId = "";
-        index = 0;
-    }
-
-    // async updates keep the selected item if it is still present
-    onItemsChanged: {
-        const i = selectedId ? items.findIndex(it => it.id === selectedId) : -1;
-        index = i >= 0 ? i : 0;
-    }
+    onTextChanged: index = 0
 
     implicitWidth: 600
     implicitHeight: hasBody ? Theme.pad + input.height + Theme.pad + sep.height + 4 + bodyHeight + 4 : Theme.pad * 2 + input.height
     radius: Theme.radius
     color: Theme.bg
-    border.color: Theme.border
 
     MouseArea {
         anchors.fill: parent
@@ -114,7 +98,7 @@ Rectangle {
         model: root.items
         selectedIndex: root.index
         onActivated: i => {
-            root.select(i);
+            root.index = i;
             root.handle("accept");
         }
     }

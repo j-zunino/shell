@@ -47,7 +47,7 @@ Rectangle {
                 maximumLineCount: 1
                 elide: Text.ElideRight
                 color: Theme.fg
-                font.pixelSize: Theme.fontSizeSm
+                font.pixelSize: Theme.fontSizeLg
                 font.family: Theme.font
             }
             Text {

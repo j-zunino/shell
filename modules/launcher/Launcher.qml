@@ -9,6 +9,8 @@ PanelWindow {
     id: win
     visible: false
     color: "transparent"
+    // Quickshell defaults to one screen; follow the monitor Hyprland has focused
+    screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? null
     anchors {
         top: true
         bottom: true
@@ -28,6 +30,7 @@ PanelWindow {
     function show(prefix) {
         picker.text = prefix;
         visible = true;
+        Modes.enter(mode);   // reopening in the same mode changes no text, so refresh here too
     }
     function hide() {
         visible = false;

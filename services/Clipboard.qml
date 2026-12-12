@@ -6,13 +6,12 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    property bool loading: false
+    readonly property bool loading: proc.running   // derived, so a failed run can't pin "Loading…"
     property var entries: []          // [{ id, text }]
 
     function reload() {
         if (proc.running)
             return;
-        loading = true;
         proc.running = true;
     }
 
@@ -32,7 +31,6 @@ Singleton {
                         text: l.slice(t + 1)
                     };
                 }).filter(e => !e.text.startsWith("[[ binary data")).slice(0, 300);
-                root.loading = false;
             }
         }
     }
