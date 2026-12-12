@@ -19,4 +19,33 @@ Singleton {
     readonly property color base0D: "#6ea5af"
     readonly property color base0E: "#c78dae"
     readonly property color base0F: "#a16946"
+
+    readonly property color accent: base0B
+    readonly property color border: base03
+
+    readonly property color bg: base00
+    readonly property color fg: base06
+
+    readonly property int pad: 12
+    readonly property int radius: 0
+
+    readonly property string font: "Inter"
+
+    readonly property int fontSizeBase: 14
+    readonly property int fontSizeXs: Math.round(fontSizeBase * 0.75)   // 12
+    readonly property int fontSizeSm: Math.round(fontSizeBase * 0.875)  // 14
+    readonly property int fontSizeLg: Math.round(fontSizeBase * 1.125)  // 18
+    readonly property int fontSizeXl: Math.round(fontSizeBase * 1.25)   // 20
+    readonly property int fontSize2xl: Math.round(fontSizeBase * 1.5)   // 24
+    readonly property int fontSize3xl: Math.round(fontSizeBase * 1.875) // 30
+    readonly property int fontSize4xl: Math.round(fontSizeBase * 2.25)  // 36
+
+    function opacity(base, alpha) {
+        return Qt.rgba(base.r, base.g, base.b, base.a * alpha);
+    }
+
+    function mix(from, to, amount) {
+        const t = Math.max(0, Math.min(1, amount));
+        return Qt.rgba(from.r + (to.r - from.r) * t, from.g + (to.g - from.g) * t, from.b + (to.b - from.b) * t, from.a + (to.a - from.a) * t);
+    }
 }
