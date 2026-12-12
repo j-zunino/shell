@@ -1,6 +1,7 @@
 import QtQuick
 import qs.config
 
+// Not to be confused with a field input, this component main usage is for the picker.
 TextInput {
     id: root
     property string placeholder: ""
