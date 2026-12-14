@@ -23,9 +23,9 @@ Item {
     readonly property int count: Array.isArray(root.model) ? root.model.length : root.model?.count ?? 0
     readonly property bool hasItems: root.count > 0
     readonly property var current: root.count > 0 ? root.model[root.selectedIndex] : null
-    readonly property int bodyHeight: root.hasItems ? Math.max(root.rowHeight, Math.min(root.count * root.rowHeight, root.maxListHeight)) : root.emptyHeight
+    readonly property int bodyHeight: root.hasItems ? Theme.spacingMd + Math.max(root.rowHeight, Math.min(root.count * root.rowHeight, root.maxListHeight)) : root.emptyHeight
 
-    implicitHeight: root.bodyHeight // TODO: Adjust with separator and top margin
+    implicitHeight: root.bodyHeight
 
     // Suppress hover until the pointer actually moves. Whatever motion event first
     // arrives after a reset only sets the anchor, so a window reopened under a
@@ -40,11 +40,13 @@ Item {
             root.selectedIndex = (root.selectedIndex + delta + root.count) % root.count;
     }
 
-    // typing resets to the top result
-    onTermChanged: {
+    function reset() {
         root.selectedIndex = 0;
         root.resetHover();
     }
+
+    // typing resets to the top result
+    onTermChanged: root.reset()
 
     onModelChanged: {
         root.resetHover();

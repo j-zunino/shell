@@ -4,10 +4,14 @@ import Quickshell
 // TODO: AI Generated, will rewrite if its slop or replaced with dependency
 
 Singleton {
-    // Contract: items carry a lowercase `key`; returns a ranked, capped list.
-    // Scores subsequences the way fzf does: word starts and runs of consecutive
-    // characters rank high, gaps are penalised. Diacritics are folded so "cafe"
-    // matches "café".
+    id: root
+
+    readonly property var wordBoundary: /[\s\-_./\\:]/
+
+    // Items carry a lowercase `key`; returns a ranked, capped list. Case and
+    // diacritics are folded, every whitespace-separated token must be a
+    // subsequence, consecutive matches and word starts rank high, gaps are
+    // penalised, ties keep source order.
     function normalize(text) {
         const lowered = (text ?? "").toLowerCase();
         if (typeof lowered.normalize !== "function")
@@ -33,13 +37,11 @@ Singleton {
 
             score += 1;
             if (i === last + 1)
-                score += 6;   // consecutive characters
+                score += 6;
             if (i === 0)
                 score += 8;
-            else
-            // start of the key
-            if (/[\s\-_./\\:]/.test(text[i - 1]))
-                score += 5;   // start of a word
+            else if (root.wordBoundary.test(text[i - 1]))
+                score += 5;
 
             last = i;
             matched++;
@@ -48,7 +50,6 @@ Singleton {
         if (matched < token.length)
             return -1;
 
-        // Penalise skipped characters, capped so long names still rank well.
         return score - Math.min(10, Math.floor((last - first + 1 - token.length) * 0.5));
     }
 
@@ -81,7 +82,6 @@ Singleton {
                 });
         }
 
-        // Ties keep the source order (stable sort by decorating with the index).
         ranked.sort((a, b) => b.score - a.score || a.index - b.index);
         return ranked.slice(0, limit).map(entry => entry.item);
     }

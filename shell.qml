@@ -11,18 +11,21 @@ ShellRoot {
         shortcut: "launcher-toggle"
         focusTarget: picker.input
 
-        Picker {
-            id: picker
-            onDismissed: launcher.hide()
+        content: [
+            Picker {
+                id: picker
+                onDismissed: launcher.hide()
 
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: parent.height * 0.25
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: parent.height * 0.25
 
-            providers: [
-                AppsProvider {}
-            ]
-        }
+                providers: [
+                    AppsProvider {}
+                ]
+            }
+        ]
 
         onOpened: arg => picker.text = arg
+        onHidden: picker.reset()
     }
 }

@@ -22,7 +22,7 @@
           QS_NO_RELOAD_POPUP = 1;
 
           shellHook = ''
-            export QML2_IMPORT_PATH="${pkgs.qt6.qtdeclarative}/lib/qt6/qml:${pkgs.quickshell}/lib/qt6/qml"
+            export QML2_IMPORT_PATH="${pkgs.qt6.qtdeclarative}/lib/qt-6/qml:${pkgs.quickshell}/lib/qt-6/qml"
             export QML_IMPORT_PATH="$QML2_IMPORT_PATH"
           '';
 
@@ -30,6 +30,7 @@
             qt6.qtbase
             qt6.qtdeclarative
             qt6.qtwayland
+            quickshell
 
             just
           ];

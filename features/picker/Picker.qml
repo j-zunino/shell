@@ -30,6 +30,11 @@ Popup {
         root.dismissed();
     }
 
+    function reset() {
+        text = "";
+        list.reset();
+    }
+
     Connections {
         target: input
         function onActiveFocusChanged() {

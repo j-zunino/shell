@@ -8,7 +8,7 @@ import Quickshell.Hyprland
 PanelWindow {
     id: root
 
-    default property alias content: keyScope.data // Allows placing child items directly inside the custom popup
+    property alias content: keyScope.data // Places supplied children inside the focus scope
 
     property string namespace: "popup"
     property string ipcTarget: ""
