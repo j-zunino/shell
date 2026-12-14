@@ -10,14 +10,14 @@ Item {
     property var tokens: []
     property bool keycaps: true
     property int keycapSize: 20
-    property color contentColor: Theme.muted
+    property color contentColor: Theme.fg
 
     implicitWidth: row.implicitWidth
     implicitHeight: row.implicitHeight
 
     Row {
         id: row
-        spacing: 4
+        spacing: Theme.spacingXs
 
         Repeater {
             model: root.tokens
@@ -29,16 +29,16 @@ Item {
                 readonly property string label: modelData ?? ""
                 readonly property bool compact: label.length <= 2
 
-                implicitWidth: root.keycaps ? Math.max(compact ? implicitHeight : 0, text.implicitWidth + (compact ? 10 : 12)) : text.implicitWidth
+                implicitWidth: root.keycaps ? Math.max(compact ? implicitHeight : 0, text.implicitWidth + (compact ? Theme.spacingSm + Theme.spacingXs : Theme.pad)) : text.implicitWidth
                 implicitHeight: root.keycapSize
 
                 Rectangle {
                     visible: root.keycaps
                     anchors.fill: parent
                     radius: 5
-                    color: Theme.opacity(root.contentColor, 0.08)
+                    color: Theme.opacity(root.contentColor, 0.05)
                     border.width: 1
-                    border.color: Theme.opacity(root.contentColor, 0.14)
+                    border.color: Theme.opacity(root.contentColor, 0.2)
                 }
 
                 Text {
