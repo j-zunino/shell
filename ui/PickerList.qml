@@ -42,8 +42,18 @@ Item {
             right: parent.right
         }
 
+        Separator {
+            anchors.left: view.left
+            anchors.right: view.right
+            anchors.leftMargin: Theme.pad
+            anchors.rightMargin: Theme.pad
+            z: 1
+        }
+
         ListView {
             id: view
+            topMargin: Theme.spacingMd
+
             anchors.fill: parent
             visible: root.hasItems
             clip: true
@@ -53,10 +63,6 @@ Item {
             model: root.model
             currentIndex: root.selectedIndex
             onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
-
-            topMargin: Theme.spacingMd
-            bottomMargin: Theme.pad
-
             onModelChanged: root.resetHover()
 
             HoverHandler {

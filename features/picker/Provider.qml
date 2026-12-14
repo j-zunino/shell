@@ -6,7 +6,6 @@ Scope {
     property bool enabled: true
     property string placeholder: ""
     property string icon: ""            // shown when there are no results
-    property string actionLabel: "open" // footer hint for Enter
 
     // set by the window
     property bool active: false

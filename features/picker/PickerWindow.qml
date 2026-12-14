@@ -87,20 +87,6 @@ PanelWindow {
         placeholder: win.provider?.placeholder ?? ""
         items: win.provider?.results ?? []
         emptyIcon: win.provider?.icon ?? ""
-        hints: [
-            {
-                keys: ["↑", "↓"],
-                label: "navigate"
-            },
-            {
-                keys: ["↵"],
-                label: win.provider?.actionLabel ?? "open"
-            },
-            {
-                keys: ["esc"],
-                label: "close"
-            }
-        ]
         onAccepted: item => {
             const source = win.provider; // hide() clears the text, which can switch provider
             win.hide();
