@@ -31,6 +31,11 @@ Singleton {
     readonly property int pad: 12
     readonly property int radius: 12
 
+    readonly property int spacingXs: 4
+    readonly property int spacingSm: 6
+    readonly property int spacingMd: 8
+    readonly property int spacingLg: 14
+
     readonly property string font: "Inter"
 
     readonly property int fontSizeBase: 14
