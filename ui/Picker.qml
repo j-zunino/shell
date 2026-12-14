@@ -7,7 +7,6 @@ Popup {
     id: root
 
     property list<Provider> providers: []
-    property bool active: false
     property alias text: input.text
     property alias input: input
 
@@ -21,21 +20,20 @@ Popup {
 
     property int index: 0
     readonly property var current: root.results[root.index] ?? null
-    readonly property bool hasBody: root.results.length > 0 || root.term.trim() !== ""
-
-    property int listWidth: 600
+    readonly property bool hasBody: root.results.length > 0 || root.term !== ""
 
     padding: Theme.spacingLg / 2
     topPadding: Theme.spacingLg
     spacing: Theme.spacingMd
 
-    signal accepted(var item)
     signal dismissed
 
-    onAccepted: item => {
+    function accept(item) {
+        if (!item)
+            return;
         const source = root.provider;
         root.dismissed();
-        source.activated(item);
+        source?.activated(item);
     }
 
     Connections {
@@ -51,11 +49,6 @@ Popup {
         property: "query"
         value: root.term
     }
-    Binding {
-        target: root.provider
-        property: "active"
-        value: root.active
-    }
 
     function handle(name) {
         const n = root.results.length;
@@ -69,8 +62,7 @@ Popup {
                 index = (index - 1 + n) % n;
             break;
         case "accept":
-            if (current)
-                accepted(current);
+            accept(current);
             break;
         case "close":
             dismissed();
@@ -86,24 +78,17 @@ Popup {
     onResultsChanged: if (index >= root.results.length)
         index = Math.max(0, root.results.length - 1)
 
-    implicitWidth: root.listWidth
+    implicitWidth: 600
 
-    Item {
-        implicitHeight: input.height
+    Input {
+        id: input
         Layout.fillWidth: true
+        Layout.preferredHeight: contentHeight
         Layout.leftMargin: Theme.pad
         Layout.rightMargin: Theme.pad
-
-        Input {
-            id: input
-            anchors {
-                left: parent.left
-                right: parent.right
-            }
-            placeholder: root.placeholder
-            keyScope: "picker"
-            onAction: name => root.handle(name)
-        }
+        placeholder: root.placeholder
+        keyScope: "picker"
+        onAction: name => root.handle(name)
     }
 
     PickerList {
@@ -114,9 +99,6 @@ Popup {
         model: root.results
         selectedIndex: root.index
         term: root.term
-        onActivated: i => {
-            root.index = i;
-            root.handle("accept");
-        }
+        onActivated: i => root.accept(root.results[i])
     }
 }

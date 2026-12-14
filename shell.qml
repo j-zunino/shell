@@ -12,7 +12,6 @@ ShellRoot {
 
         Picker {
             id: picker
-            active: launcher
             onDismissed: launcher.hide()
 
             anchors.horizontalCenter: parent.horizontalCenter
@@ -24,6 +23,5 @@ ShellRoot {
         }
 
         onOpened: arg => picker.text = arg
-        onHidden: picker.text = ""
     }
 }

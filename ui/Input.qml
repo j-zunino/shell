@@ -8,7 +8,6 @@ TextInput {
     property string keyScope: ""
     signal action(string name)
 
-    height: contentHeight
     verticalAlignment: TextInput.AlignVCenter
 
     font.pixelSize: Theme.fontSizeXl

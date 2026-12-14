@@ -33,79 +33,70 @@ Item {
         root._hoverAnchored = false;
     }
 
-    Item {
-        anchors {
-            top: parent.top
-            bottom: parent.bottom
-            left: parent.left
-            right: parent.right
-        }
+    Separator {
+        anchors.left: view.left
+        anchors.right: view.right
+        anchors.leftMargin: Theme.pad
+        anchors.rightMargin: Theme.pad
+        z: 1
+    }
 
-        Separator {
-            anchors.left: view.left
-            anchors.right: view.right
-            anchors.leftMargin: Theme.pad
-            anchors.rightMargin: Theme.pad
-            z: 1
-        }
+    ListView {
+        id: view
+        topMargin: Theme.spacingMd
 
-        ListView {
-            id: view
-            topMargin: Theme.spacingMd
+        anchors.fill: parent
+        visible: root.hasItems
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        reuseItems: true
+        highlightMoveDuration: 0
+        model: root.model
+        currentIndex: root.selectedIndex
+        onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
+        onModelChanged: root.resetHover()
 
-            anchors.fill: parent
-            visible: root.hasItems
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            reuseItems: true
-            highlightMoveDuration: 0
-            model: root.model
-            currentIndex: root.selectedIndex
-            onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
-            onModelChanged: root.resetHover()
+        HoverHandler {
+            onPointChanged: {
+                if (root.hoverEnabled)
+                    return;
 
-            HoverHandler {
-                onPointChanged: {
-                    if (root.hoverEnabled)
-                        return;
-
-                    const p = point.position;
-                    if (!root._hoverAnchored) {
-                        root._hoverAnchor = p;
-                        root._hoverAnchored = true;
-                        return;
-                    }
-
-                    if (Math.abs(p.x - root._hoverAnchor.x) > 0.5 || Math.abs(p.y - root._hoverAnchor.y) > 0.5)
-                        root.hoverEnabled = true;
+                const p = point.position;
+                if (!root._hoverAnchored) {
+                    root._hoverAnchor = p;
+                    root._hoverAnchored = true;
+                    return;
                 }
-            }
 
-            delegate: Loader {
-                id: cell
-                required property var modelData
-                required property int index
-
-                width: ListView.view.width
-                // New row kinds (image, math…): add a Component and pick it by modelData.type.
-                sourceComponent: textRow
-
-                property Component textRow: PickerItem {
-                    height: root.rowHeight
-                    icon: cell.modelData.icon ?? ""
-                    title: cell.modelData.title
-                    selected: cell.index === root.selectedIndex
-                    hoverable: root.hoverEnabled
-                    onClicked: root.activated(cell.index)
-                }
+                if (Math.abs(p.x - root._hoverAnchor.x) > 0.5 || Math.abs(p.y - root._hoverAnchor.y) > 0.5)
+                    root.hoverEnabled = true;
             }
         }
 
-        EmptyState {
-            visible: !root.hasItems && root.term.trim() !== ""
-            anchors.fill: parent
-            title: "No results"
-            description: "No matches for “" + root.term.trim() + "”"
+        delegate: Loader {
+            id: cell
+            required property var modelData
+            required property int index
+
+            width: ListView.view.width
+            // New row kinds (image, math…): add a Component and pick it by modelData.type.
+            sourceComponent: textRow
+
+            property Component textRow: PickerItem {
+                height: root.rowHeight
+                icon: cell.modelData.icon ?? ""
+                title: cell.modelData.title
+                selected: cell.index === root.selectedIndex
+                hoverable: root.hoverEnabled
+                onClicked: root.activated(cell.index)
+            }
         }
+    }
+
+    EmptyState {
+        visible: !root.hasItems && root.term.trim() !== ""
+        anchors.fill: parent
+        title: "No results"
+        description: "No matches for “" + root.term.trim() + "”"
     }
 }

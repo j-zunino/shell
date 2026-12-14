@@ -13,7 +13,6 @@ Provider {
                 entry: e
             }))
 
-    name: "apps"
     placeholder: "Search anything…"
     results: Matcher.filter(entries, query, limit)
     onActivated: item => item.entry.execute()

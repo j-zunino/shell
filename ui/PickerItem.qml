@@ -14,7 +14,7 @@ Rectangle {
     property bool selected: false
     property bool hoverable: true
 
-    readonly property bool hovered: hoverArea.containsMouse && root.hoverable
+    readonly property bool hovered: hoverArea.containsMouse
 
     MouseArea {
         id: hoverArea

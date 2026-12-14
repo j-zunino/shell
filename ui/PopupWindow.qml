@@ -8,7 +8,7 @@ import Quickshell.Hyprland
 PanelWindow {
     id: root
 
-    default property alias content: contentContainer.data // Allows placing child items directly inside the custom popup
+    default property alias content: keyScope.data // Allows placing child items directly inside the custom popup
 
     property string namespace: "popup"
     property string ipcTarget: ""
@@ -35,7 +35,10 @@ PanelWindow {
 
     function show(arg = "") {
         root.argument = arg;
-        root.visible = true;
+        if (root.visible)
+            root.opened(arg);
+        else
+            root.visible = true;
     }
 
     function hide() {
@@ -75,11 +78,6 @@ PanelWindow {
     FocusScope {
         id: keyScope
         anchors.fill: parent
-
-        Item {
-            id: contentContainer
-            anchors.fill: parent
-        }
     }
 
     Loader {
