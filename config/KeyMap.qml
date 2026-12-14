@@ -5,8 +5,10 @@ import Quickshell
 
 Singleton {
     readonly property var binds: ({
+            common: {
+                "Escape": "close"
+            },
             picker: {
-                "Escape": "close",
                 "Enter": "accept",
                 "Tab": "accept",
                 "Down": "next",
@@ -45,6 +47,7 @@ Singleton {
     }
 
     function lookup(scope, e) {
-        return binds[scope]?.[describe(e)] ?? "";
+        const key = describe(e);
+        return binds[scope]?.[key] ?? binds.common[key] ?? "";
     }
 }

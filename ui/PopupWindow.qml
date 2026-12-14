@@ -4,19 +4,22 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
+import qs.config
 
 PanelWindow {
     id: root
 
-    property alias content: keyScope.data // Places supplied children inside the focus scope
+    property alias content: scope.data // Places supplied children inside the focus scope
 
     property string name: "popup"
+    property string keyScope: "" // Default to "common"
     property Item focusTarget: null
     property string argument: ""
     property bool closeOnBackdropClick: true
 
     signal opened(string argument)
     signal hidden
+    signal action(string name)
 
     visible: false
     color: "transparent"
@@ -58,7 +61,7 @@ PanelWindow {
                 if (root.focusTarget && root.focusTarget.visible)
                     root.focusTarget.forceActiveFocus();
                 else
-                    keyScope.forceActiveFocus();
+                    scope.forceActiveFocus();
             });
 
             root.opened(root.argument);
@@ -74,8 +77,20 @@ PanelWindow {
     }
 
     FocusScope {
-        id: keyScope
+        id: scope
         anchors.fill: parent
+
+        Keys.onPressed: e => {
+            const a = KeyMap.lookup(root.keyScope || root.name, e);
+            if (!a)
+                return;
+
+            e.accepted = true;
+            if (a === "close")
+                root.hide();
+            else
+                root.action(a);
+        }
     }
 
     Loader {
