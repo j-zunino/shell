@@ -18,6 +18,7 @@ Rectangle {
     implicitHeight: column.implicitHeight + topPadding + bottomPadding
     radius: Theme.radius
     color: Theme.bg
+    border.color: Theme.opacity(Theme.border, 0.5)
 
     ColumnLayout {
         id: column
