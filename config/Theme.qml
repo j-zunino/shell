@@ -26,8 +26,7 @@ Singleton {
     readonly property color bg: base00
     readonly property color fg: base06
     readonly property color muted: base04
-    readonly property color selectedFill: opacity(fg, 0.08)
-    readonly property color hoverFill: opacity(fg, 0.04)
+    readonly property color selectedFill: base01
 
     readonly property int pad: 12
     readonly property int radius: 12

@@ -1,6 +1,8 @@
 pragma Singleton
 import Quickshell
 
+// TODO: AI Generated, will rewrite if its slop or replaced with dependency
+
 Singleton {
     // Contract: items carry a lowercase `key`; returns a ranked, capped list.
     // Scores subsequences the way fzf does: word starts and runs of consecutive
@@ -34,8 +36,9 @@ Singleton {
                 score += 6;   // consecutive characters
             if (i === 0)
                 score += 8;
-                // start of the key
-            else if (/[\s\-_./\\:]/.test(text[i - 1]))
+            else
+            // start of the key
+            if (/[\s\-_./\\:]/.test(text[i - 1]))
                 score += 5;   // start of a word
 
             last = i;

@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import qs.config
 
@@ -45,17 +47,22 @@ ListView {
         }
     }
 
-    delegate: PickerRow {
+    delegate: Loader {
+        id: cell
         required property var modelData
         required property int index
 
         width: ListView.view.width
-        height: root.rowHeight
-        icon: modelData.icon ?? ""
-        title: modelData.title
-        subtitle: modelData.subtitle ?? ""
-        selected: index === root.selectedIndex
-        hoverable: root.hoverEnabled
-        onClicked: root.activated(index)
+        // New row kinds (image, math…): add a Component and pick it by modelData.type.
+        sourceComponent: textRow
+
+        property Component textRow: PickerRow {
+            height: root.rowHeight
+            icon: cell.modelData.icon ?? ""
+            title: cell.modelData.title
+            selected: cell.index === root.selectedIndex
+            hoverable: root.hoverEnabled
+            onClicked: root.activated(cell.index)
+        }
     }
 }

@@ -3,8 +3,8 @@ import Quickshell
 
 Item {
     id: root
-    // theme icon name or absolute path
-    property string name: ""
+
+    property string name: "" // theme icon name or absolute path
     property int size: 24
 
     implicitWidth: size

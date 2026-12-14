@@ -18,7 +18,7 @@ Rectangle {
 
     readonly property string status: items.length > 0 ? "" : term.trim() !== "" ? "No results" : ""
     readonly property bool hasBody: items.length > 0 || status !== ""
-    readonly property int bodyHeight: items.length > 0 ? Math.min(items.length * list.rowHeight, maxListHeight) : 140
+    readonly property int bodyHeight: items.length > 0 ? Math.max(list.rowHeight, Math.min(list.contentHeight, maxListHeight)) : 140
     readonly property int hintHeight: hasBody && hints.length > 0 ? 34 : 0
     readonly property int listWidth: 600
 

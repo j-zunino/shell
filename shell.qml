@@ -1,6 +1,11 @@
 import Quickshell
-import qs.features.launcher
+import qs.features.picker
+import qs.features.providers
 
 ShellRoot {
-    Launcher {}
+    PickerWindow {
+        providers: [
+            AppsProvider {}
+        ]
+    }
 }
