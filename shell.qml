@@ -6,9 +6,7 @@ import qs.ui
 ShellRoot {
     PopupWindow {
         id: launcher
-        namespace: "launcher"
-        ipcTarget: "launcher"
-        shortcut: "launcher-toggle"
+        name: "launcher"
         focusTarget: picker.input
 
         content: [
@@ -27,5 +25,18 @@ ShellRoot {
 
         onOpened: arg => picker.text = arg
         onHidden: picker.reset()
+    }
+
+    PopupWindow {
+        id: panel
+        name: "panel"
+        focusTarget: surface
+
+        content: [
+            Popup {
+                id: surface
+                anchors.centerIn: parent
+            }
+        ]
     }
 }

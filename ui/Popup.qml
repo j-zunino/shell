@@ -20,6 +20,11 @@ Rectangle {
     color: Theme.bg
     border.color: Theme.opacity(Theme.border, 0.5)
 
+    // Swallow clicks on the popup
+    MouseArea {
+        anchors.fill: parent
+    }
+
     ColumnLayout {
         id: column
         spacing: 0

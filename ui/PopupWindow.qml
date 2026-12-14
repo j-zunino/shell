@@ -10,9 +10,7 @@ PanelWindow {
 
     property alias content: keyScope.data // Places supplied children inside the focus scope
 
-    property string namespace: "popup"
-    property string ipcTarget: ""
-    property string shortcut: ""
+    property string name: "popup"
     property Item focusTarget: null
     property string argument: ""
     property bool closeOnBackdropClick: true
@@ -23,7 +21,7 @@ PanelWindow {
     visible: false
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.namespace: root.namespace
+    WlrLayershell.namespace: root.name
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: root.visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     anchors {
@@ -81,9 +79,9 @@ PanelWindow {
     }
 
     Loader {
-        active: root.ipcTarget !== ""
+        active: root.name !== ""
         sourceComponent: IpcHandler {
-            target: root.ipcTarget
+            target: root.name
 
             function toggle(): void {
                 root.toggle();
@@ -98,9 +96,9 @@ PanelWindow {
     }
 
     Loader {
-        active: root.shortcut !== ""
+        active: root.name !== ""
         sourceComponent: GlobalShortcut {
-            name: root.shortcut
+            name: root.name
             onPressed: root.toggle()
         }
     }
