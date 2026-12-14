@@ -30,7 +30,7 @@ Singleton {
     readonly property color hoverFill: opacity(fg, 0.04)
 
     readonly property int pad: 12
-    readonly property int radius: 0
+    readonly property int radius: 12
 
     readonly property string font: "Inter"
 

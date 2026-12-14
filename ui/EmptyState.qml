@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.config
-import qs.components
 
 // Centered icon/title/description used whenever the picker has nothing to show.
 Item {

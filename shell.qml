@@ -1,5 +1,5 @@
 import Quickshell
-import qs.modules.launcher
+import qs.features.launcher
 
 ShellRoot {
     Launcher {}

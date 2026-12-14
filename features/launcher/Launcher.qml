@@ -3,7 +3,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland          // remove if you're not on Hyprland
-import qs.components
+import qs.ui
 
 PanelWindow {
     id: win
