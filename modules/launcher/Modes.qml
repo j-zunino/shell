@@ -1,16 +1,11 @@
 pragma Singleton
 import Quickshell
-import qs.config
-import qs.services
 
 Singleton {
     readonly property var prefixes: ({
-            "!": "clip",
-            ">": "run",
-            ":": "list"
-        // "=": "math"   // reserved
+            "=": "math"
         })
-    readonly property string placeholder: "Search… (! clipboard · > run · : commands)"
+    readonly property string placeholder: "Search anything…"
     readonly property int limit: 50
 
     function modeOf(q) {
@@ -20,13 +15,28 @@ Singleton {
         return modeOf(q) === "apps" ? q : q.slice(1).trim();
     }
 
-    // refresh whatever the mode needs; called on mode change and on every show
-    function enter(mode) {
-        if (mode === "clip")
-            Clipboard.reload();
+    function iconOf(q) {
+        switch (modeOf(q)) {
+        default:
+            return "system-search";
+        }
     }
-    function isLoading(q) {
-        return modeOf(q) === "clip" && Clipboard.loading;
+
+    function hintsOf() {
+        return [
+            {
+                keys: ["↑", "↓"],
+                label: "navigate"
+            },
+            {
+                keys: ["↵"],
+                label: "open"
+            },
+            {
+                keys: ["esc"],
+                label: "close"
+            }
+        ];
     }
 
     // ---- cached sources: rebuilt only when their data changes ----
@@ -39,34 +49,9 @@ Singleton {
                 run: () => e.execute()
             }))
 
-    readonly property var clipItems: Clipboard.entries.map(c => {
-        const flat = c.text.replace(/\s+/g, " ").trim().slice(0, 200);
-        return {
-            id: "clip:" + c.id,
-            icon: "edit-paste",
-            title: flat,
-            key: flat.toLowerCase(),
-            run: () => Clipboard.copy(c.id)
-        };
-    })
-
     function resolve(q) {
         const t = termOf(q);
         switch (modeOf(q)) {
-        case "clip":
-            return Matcher.filter(clipItems, t, limit);
-        case "list":
-            return Matcher.filter(Commands.items, t, limit);
-        case "run":
-            return t ? [
-                {
-                    id: "run",
-                    icon: "utilities-terminal",
-                    title: t,
-                    subtitle: "Run in shell",
-                    run: () => Quickshell.execDetached(["sh", "-c", t])
-                }
-            ] : [];
         default:
             return Matcher.filter(appItems, t, limit);
         }

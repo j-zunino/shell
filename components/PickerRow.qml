@@ -8,15 +8,18 @@ Rectangle {
     property string icon: ""
     property string title: ""
     property string subtitle: ""
-    property string badge: ""
     property bool selected: false
+    property bool hoverable: true
+    readonly property bool hovered: hoverArea.containsMouse && root.hoverable
     signal clicked
 
     radius: Theme.radius
-    color: selected ? Theme.opacity(Theme.fg, 0.08) : "transparent"
+    color: root.selected ? Theme.selectedFill : root.hovered ? Theme.hoverFill : "transparent"
 
     MouseArea {
+        id: hoverArea
         anchors.fill: parent
+        hoverEnabled: true
         onClicked: root.clicked()
     }
 
@@ -43,7 +46,7 @@ Rectangle {
             Text {
                 Layout.fillWidth: true
                 text: root.title
-                textFormat: Text.PlainText       // never interpret clipboard text as rich text
+                textFormat: Text.PlainText       // never interpret entry text as rich text
                 maximumLineCount: 1
                 elide: Text.ElideRight
                 color: Theme.fg
@@ -61,12 +64,6 @@ Rectangle {
                 font.pixelSize: Theme.fontSizeXs
                 font.family: Theme.font
             }
-        }
-
-        Badge {
-            visible: root.badge !== ""
-            text: root.badge
-            Layout.alignment: Qt.AlignVCenter
         }
     }
 }

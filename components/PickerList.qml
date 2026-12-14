@@ -6,7 +6,18 @@ ListView {
 
     property int rowHeight: 48
     property int selectedIndex: 0
+    property bool hoverEnabled: true
+    property point _hoverAnchor: Qt.point(0, 0)
+    property bool _hoverAnchored: false
     signal activated(int index)
+
+    // Suppress hover until the pointer actually moves. Whatever motion event first
+    // arrives after a reset only sets the anchor, so a window reopened under a
+    // stationary cursor does not highlight the row underneath it.
+    function resetHover() {
+        hoverEnabled = false;
+        _hoverAnchored = false;
+    }
 
     clip: true
     boundsBehavior: Flickable.StopAtBounds
@@ -14,6 +25,25 @@ ListView {
     highlightMoveDuration: 0
     currentIndex: selectedIndex
     onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
+
+    onModelChanged: resetHover()
+
+    HoverHandler {
+        onPointChanged: {
+            if (root.hoverEnabled)
+                return;
+
+            const p = point.position;
+            if (!root._hoverAnchored) {
+                root._hoverAnchor = p;
+                root._hoverAnchored = true;
+                return;
+            }
+
+            if (Math.abs(p.x - root._hoverAnchor.x) > 0.5 || Math.abs(p.y - root._hoverAnchor.y) > 0.5)
+                root.hoverEnabled = true;
+        }
+    }
 
     delegate: PickerRow {
         required property var modelData
@@ -24,8 +54,8 @@ ListView {
         icon: modelData.icon ?? ""
         title: modelData.title
         subtitle: modelData.subtitle ?? ""
-        badge: modelData.badge ?? ""
         selected: index === root.selectedIndex
+        hoverable: root.hoverEnabled
         onClicked: root.activated(index)
     }
 }

@@ -22,15 +22,12 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-    readonly property string mode: Modes.modeOf(picker.text)
-    onModeChanged: Modes.enter(mode)
     onVisibleChanged: if (visible)
         picker.focusInput()
 
     function show(prefix) {
         picker.text = prefix;
         visible = true;
-        Modes.enter(mode);   // reopening in the same mode changes no text, so refresh here too
     }
     function hide() {
         visible = false;
@@ -57,10 +54,6 @@ PanelWindow {
         name: "launcher-toggle"
         onPressed: win.toggle()
     }
-    GlobalShortcut {
-        name: "launcher-clip"
-        onPressed: win.show("!")
-    }
 
     MouseArea {
         anchors.fill: parent
@@ -72,8 +65,10 @@ PanelWindow {
         anchors.horizontalCenter: parent.horizontalCenter
         y: parent.height * 0.2
         placeholder: Modes.placeholder
+        term: Modes.termOf(picker.text)
         items: Modes.resolve(picker.text)
-        loading: Modes.isLoading(picker.text)
+        emptyIcon: Modes.iconOf(picker.text)
+        hints: Modes.hintsOf()
         onAccepted: item => {
             win.hide();
             item.run();
