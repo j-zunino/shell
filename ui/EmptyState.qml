@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Layouts
 import qs.config
 
-// Centered icon/title/description used whenever the picker has nothing to show.
 Item {
     id: root
 
@@ -17,7 +16,7 @@ Item {
         id: column
         anchors.centerIn: parent
         width: root.width > 0 ? Math.min(320, root.width) : 320
-        spacing: 8
+        spacing: Theme.spacingMd
 
         Icon {
             visible: root.icon !== ""
@@ -26,6 +25,7 @@ Item {
             Layout.alignment: Qt.AlignHCenter
         }
 
+        // TODO: Wrap text
         Text {
             visible: root.title !== ""
             Layout.fillWidth: true
