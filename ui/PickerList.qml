@@ -3,66 +3,105 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.config
 
-ListView {
+Item {
     id: root
 
-    property int rowHeight: 48
+    property var model: []
+    property int rowHeight: 48 // TODO: shouldn't be hard-coded
     property int selectedIndex: 0
     property bool hoverEnabled: true
+    property string emptyIcon: ""
+    property string term: ""
+    property int maxListHeight: 480
+    property int emptyHeight: 140
+
     property point _hoverAnchor: Qt.point(0, 0)
     property bool _hoverAnchored: false
+
     signal activated(int index)
+
+    readonly property int count: Array.isArray(root.model) ? root.model.length : root.model?.count ?? 0
+    readonly property bool hasItems: root.count > 0
+    readonly property int bodyHeight: root.hasItems ? Math.max(root.rowHeight, Math.min(root.count * root.rowHeight, root.maxListHeight)) : root.emptyHeight
+
+    implicitHeight: root.bodyHeight
 
     // Suppress hover until the pointer actually moves. Whatever motion event first
     // arrives after a reset only sets the anchor, so a window reopened under a
     // stationary cursor does not highlight the row underneath it.
     function resetHover() {
-        hoverEnabled = false;
-        _hoverAnchored = false;
+        root.hoverEnabled = false;
+        root._hoverAnchored = false;
     }
 
-    clip: true
-    boundsBehavior: Flickable.StopAtBounds
-    reuseItems: true
-    highlightMoveDuration: 0
-    currentIndex: selectedIndex
-    onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
+    Item {
+        anchors {
+            top: parent.top
+            bottom: parent.bottom
+            left: parent.left
+            right: parent.right
+        }
 
-    onModelChanged: resetHover()
+        ListView {
+            id: view
+            anchors.fill: parent
+            visible: root.hasItems
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            reuseItems: true
+            highlightMoveDuration: 0
+            model: root.model
+            currentIndex: root.selectedIndex
+            onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
 
-    HoverHandler {
-        onPointChanged: {
-            if (root.hoverEnabled)
-                return;
+            topMargin: Theme.spacingMd
+            bottomMargin: Theme.pad
 
-            const p = point.position;
-            if (!root._hoverAnchored) {
-                root._hoverAnchor = p;
-                root._hoverAnchored = true;
-                return;
+            onModelChanged: root.resetHover()
+
+            HoverHandler {
+                onPointChanged: {
+                    if (root.hoverEnabled)
+                        return;
+
+                    const p = point.position;
+                    if (!root._hoverAnchored) {
+                        root._hoverAnchor = p;
+                        root._hoverAnchored = true;
+                        return;
+                    }
+
+                    if (Math.abs(p.x - root._hoverAnchor.x) > 0.5 || Math.abs(p.y - root._hoverAnchor.y) > 0.5)
+                        root.hoverEnabled = true;
+                }
             }
 
-            if (Math.abs(p.x - root._hoverAnchor.x) > 0.5 || Math.abs(p.y - root._hoverAnchor.y) > 0.5)
-                root.hoverEnabled = true;
+            delegate: Loader {
+                id: cell
+                required property var modelData
+                required property int index
+
+                width: ListView.view.width
+                // New row kinds (image, math…): add a Component and pick it by modelData.type.
+                sourceComponent: textRow
+
+                property Component textRow: PickerItem {
+                    height: root.rowHeight
+                    icon: cell.modelData.icon ?? ""
+                    title: cell.modelData.title
+                    selected: cell.index === root.selectedIndex
+                    hoverable: root.hoverEnabled
+                    onClicked: root.activated(cell.index)
+                }
+            }
         }
-    }
 
-    delegate: Loader {
-        id: cell
-        required property var modelData
-        required property int index
-
-        width: ListView.view.width
-        // New row kinds (image, math…): add a Component and pick it by modelData.type.
-        sourceComponent: textRow
-
-        property Component textRow: PickerRow {
-            height: root.rowHeight
-            icon: cell.modelData.icon ?? ""
-            title: cell.modelData.title
-            selected: cell.index === root.selectedIndex
-            hoverable: root.hoverEnabled
-            onClicked: root.activated(cell.index)
+        EmptyState {
+            visible: !root.hasItems && root.term.trim() !== ""
+            anchors.fill: parent
+            // icon: root.emptyIcon
+            title: "No results"
+            description: "No matches for “" + root.term.trim() + "”"
         }
     }
 }

@@ -33,8 +33,8 @@ Singleton {
 
     readonly property int spacingXs: 4
     readonly property int spacingSm: 6
-    readonly property int spacingMd: 8
-    readonly property int spacingLg: 14
+    readonly property int spacingMd: 16
+    readonly property int spacingLg: 20
 
     readonly property string font: "Inter"
 

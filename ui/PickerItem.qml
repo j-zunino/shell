@@ -5,7 +5,7 @@ import qs.config
 Rectangle {
     id: root
     radius: Theme.radius
-    color: root.selected ? Theme.selectedFill : root.hovered ? Theme.selectedFill : "transparent"
+    color: root.selected || root.hovered ? Theme.selectedFill : "transparent"
 
     signal clicked
 

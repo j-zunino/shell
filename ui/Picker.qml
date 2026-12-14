@@ -7,20 +7,18 @@ Rectangle {
 
     property var items: []
     property string placeholder: ""
-    property string term: text
+    property string term: ""
     property alias text: input.text
-    property int maxListHeight: 480
     property string emptyIcon: ""
     property var hints: []
 
     property int index: 0
     readonly property var current: items[index] ?? null
+    readonly property bool hasBody: items.length > 0 || term.trim() !== ""
 
-    readonly property string status: items.length > 0 ? "" : term.trim() !== "" ? "No results" : ""
-    readonly property bool hasBody: items.length > 0 || status !== ""
-    readonly property int bodyHeight: items.length > 0 ? Math.max(list.rowHeight, Math.min(list.contentHeight, maxListHeight)) : 140
-    readonly property int hintHeight: hasBody && hints.length > 0 ? 34 : 0
-    readonly property int listWidth: 600
+    property int listWidth: 600
+    readonly property real listMargin: Theme.spacingLg / 2
+    readonly property real contentInset: listMargin + Theme.pad
 
     signal accepted(var item)
     signal dismissed
@@ -61,138 +59,69 @@ Rectangle {
         index = Math.max(0, items.length - 1)
 
     implicitWidth: root.listWidth
-    implicitHeight: hasBody ? Theme.pad + searchRow.height + Theme.pad + sep.height + 4 + bodyHeight + 4 + hintHeight : Theme.pad * 2 + searchRow.height
+    implicitHeight: column.implicitHeight
     radius: Theme.radius
     color: Theme.bg
 
-    MouseArea {
+    ColumnLayout {
+        id: column
         anchors.fill: parent
-    }   // swallow clicks
+        spacing: 0
 
-    RowLayout {
-        id: searchRow
-        z: 10
-        anchors {
-            top: parent.top
-            left: parent.left
-            right: parent.right
-            margins: Theme.pad
-        }
-        spacing: Theme.pad
-
-        Input {
-            id: input
+        Item {
+            implicitHeight: input.height
             Layout.fillWidth: true
-            Layout.alignment: Qt.AlignVCenter
-            placeholder: root.placeholder
-            keyScope: "picker"
-            onAction: name => root.handle(name)
-        }
-    }
+            Layout.topMargin: Theme.spacingLg
+            Layout.bottomMargin: Theme.spacingMd
+            Layout.leftMargin: root.contentInset
+            Layout.rightMargin: root.contentInset
 
-    Separator {
-        id: sep
-        visible: root.hasBody
-        anchors {
-            top: searchRow.bottom
-            topMargin: Theme.pad
-            left: parent.left
-            right: parent.right
+            Input {
+                id: input
+                anchors {
+                    left: parent.left
+                    right: parent.right
+                }
+                placeholder: root.placeholder
+                keyScope: "picker"
+                onAction: name => root.handle(name)
+            }
         }
-    }
 
-    Item {
-        id: bodyArea
-        visible: root.hasBody
-        anchors {
-            top: sep.bottom
-            topMargin: 5
-            left: parent.left
-            leftMargin: 4
-            right: parent.right
-            rightMargin: 4
+        Separator {
+            visible: root.hasBody
+            Layout.fillWidth: true
+            Layout.leftMargin: root.contentInset
+            Layout.rightMargin: root.contentInset
         }
-        height: root.bodyHeight
 
         PickerList {
             id: list
-            visible: root.items.length > 0
-            anchors {
-                top: parent.top
-                bottom: parent.bottom
-                left: parent.left
-            }
-            width: root.listWidth - 8
+            Layout.fillWidth: true
+            Layout.leftMargin: root.listMargin
+            Layout.rightMargin: root.listMargin
+
+            visible: root.hasBody
             model: root.items
             selectedIndex: root.index
+            term: root.term
+            emptyIcon: root.emptyIcon
             onActivated: i => {
                 root.index = i;
                 root.handle("accept");
             }
         }
 
-        EmptyState {
-            visible: root.items.length === 0 && root.status !== ""
-            anchors.fill: parent
-            icon: root.emptyIcon
-            title: root.status
-            description: root.term.trim() !== "" ? "No matches for “" + root.term.trim() + "”" : "Type to search"
-        }
-    }
-
-    Item {
-        id: footer
-        visible: root.hintHeight > 0
-        anchors {
-            left: parent.left
-            right: parent.right
-            bottom: parent.bottom
-        }
-        height: root.hintHeight
-
         Separator {
-            anchors {
-                top: parent.top
-                left: parent.left
-                right: parent.right
-            }
+            visible: root.hasBody
+            Layout.fillWidth: true
         }
 
-        RowLayout {
-            anchors {
-                left: parent.left
-                right: parent.right
-                top: parent.top
-                leftMargin: Theme.pad
-                rightMargin: Theme.pad
-                topMargin: 6
-            }
-            spacing: 14
-
-            Repeater {
-                model: root.hints
-
-                delegate: RowLayout {
-                    required property var modelData
-
-                    spacing: 6
-
-                    KeyHint {
-                        tokens: modelData.keys
-                    }
-
-                    Text {
-                        text: modelData.label
-                        color: Theme.muted
-                        font.pixelSize: Theme.fontSizeXs
-                        font.family: Theme.font
-                    }
-                }
-            }
-
-            Item {
-                Layout.fillWidth: true
-            }
+        PickerFooter {
+            Layout.fillWidth: true
+            visible: root.hasBody
+            hints: root.hints
+            count: root.items.length
         }
     }
 }
