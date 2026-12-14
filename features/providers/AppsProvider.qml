@@ -15,7 +15,6 @@ Provider {
 
     name: "apps"
     placeholder: "Search anything…"
-    icon: "system-search"
     results: Matcher.filter(entries, query, limit)
     onActivated: item => item.entry.execute()
 }

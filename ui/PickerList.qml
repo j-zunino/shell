@@ -7,10 +7,9 @@ Item {
     id: root
 
     property var model: []
-    property int rowHeight: 48 // TODO: shouldn't be hard-coded
+    property int rowHeight: 48 // TODO: shouldn't be hard-coded, other items might be bigger
     property int selectedIndex: 0
     property bool hoverEnabled: true
-    property string emptyIcon: ""
     property string term: ""
     property int maxListHeight: 480
     property int emptyHeight: 140
@@ -24,7 +23,7 @@ Item {
     readonly property bool hasItems: root.count > 0
     readonly property int bodyHeight: root.hasItems ? Math.max(root.rowHeight, Math.min(root.count * root.rowHeight, root.maxListHeight)) : root.emptyHeight
 
-    implicitHeight: root.bodyHeight
+    implicitHeight: root.bodyHeight // TODO: Adjust with separator and top margin
 
     // Suppress hover until the pointer actually moves. Whatever motion event first
     // arrives after a reset only sets the anchor, so a window reopened under a
@@ -105,7 +104,6 @@ Item {
         EmptyState {
             visible: !root.hasItems && root.term.trim() !== ""
             anchors.fill: parent
-            // icon: root.emptyIcon
             title: "No results"
             description: "No matches for “" + root.term.trim() + "”"
         }

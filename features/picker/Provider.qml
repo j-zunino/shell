@@ -5,7 +5,6 @@ Scope {
     property string prefix: ""          // "" = default provider
     property bool enabled: true
     property string placeholder: ""
-    property string icon: ""            // shown when there are no results
 
     // set by the window
     property bool active: false

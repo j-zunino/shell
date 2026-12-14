@@ -5,7 +5,6 @@ import qs.config
 Item {
     id: root
 
-    property string icon: ""
     property string title: ""
     property string description: ""
 
@@ -17,13 +16,6 @@ Item {
         anchors.centerIn: parent
         width: root.width > 0 ? Math.min(320, root.width) : 320
         spacing: Theme.spacingMd
-
-        Icon {
-            visible: root.icon !== ""
-            name: root.icon
-            size: 40
-            Layout.alignment: Qt.AlignHCenter
-        }
 
         // TODO: Wrap text
         Text {
