@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.config
-import qs.features.picker
+import qs.ui
 
 Popup {
     id: root
@@ -15,12 +15,7 @@ Popup {
         return on.find(p => p.prefix && root.text.startsWith(p.prefix)) ?? on.find(p => !p.prefix) ?? null;
     }
     readonly property string term: root.text.slice(root.provider?.prefix.length ?? 0).trim()
-    readonly property string placeholder: root.provider?.placeholder ?? ""
     readonly property var results: root.provider?.results ?? []
-
-    property int index: 0
-    readonly property var current: root.results[root.index] ?? null
-    readonly property bool hasBody: root.results.length > 0 || root.term !== ""
 
     padding: Theme.spacingLg / 2
     topPadding: Theme.spacingLg
@@ -31,9 +26,8 @@ Popup {
     function accept(item) {
         if (!item)
             return;
-        const source = root.provider;
+        root.provider?.activated(item);
         root.dismissed();
-        source?.activated(item);
     }
 
     Connections {
@@ -51,32 +45,21 @@ Popup {
     }
 
     function handle(name) {
-        const n = root.results.length;
         switch (name) {
         case "next":
-            if (n)
-                index = (index + 1) % n;
+            list.move(1);
             break;
         case "prev":
-            if (n)
-                index = (index - 1 + n) % n;
+            list.move(-1);
             break;
         case "accept":
-            accept(current);
+            accept(list.current);
             break;
         case "close":
             dismissed();
             break;
         }
     }
-
-    // typing resets to the top result
-    onTextChanged: {
-        index = 0;
-        list.resetHover();
-    }
-    onResultsChanged: if (index >= root.results.length)
-        index = Math.max(0, root.results.length - 1)
 
     implicitWidth: 600
 
@@ -86,7 +69,7 @@ Popup {
         Layout.preferredHeight: contentHeight
         Layout.leftMargin: Theme.pad
         Layout.rightMargin: Theme.pad
-        placeholder: root.placeholder
+        placeholder: root.provider?.placeholder ?? ""
         keyScope: "picker"
         onAction: name => root.handle(name)
     }
@@ -95,10 +78,9 @@ Popup {
         id: list
         Layout.fillWidth: true
 
-        visible: root.hasBody
+        visible: root.results.length > 0 || root.term !== ""
         model: root.results
-        selectedIndex: root.index
         term: root.term
-        onActivated: i => root.accept(root.results[i])
+        onActivated: item => root.accept(item)
     }
 }

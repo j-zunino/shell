@@ -1,4 +1,5 @@
 import Quickshell
+import qs.features.picker
 import qs.features.providers
 import qs.ui
 

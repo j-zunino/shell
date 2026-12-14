@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.config
+import qs.ui
 
 Item {
     id: root
@@ -17,10 +18,11 @@ Item {
     property point _hoverAnchor: Qt.point(0, 0)
     property bool _hoverAnchored: false
 
-    signal activated(int index)
+    signal activated(var item)
 
     readonly property int count: Array.isArray(root.model) ? root.model.length : root.model?.count ?? 0
     readonly property bool hasItems: root.count > 0
+    readonly property var current: root.count > 0 ? root.model[root.selectedIndex] : null
     readonly property int bodyHeight: root.hasItems ? Math.max(root.rowHeight, Math.min(root.count * root.rowHeight, root.maxListHeight)) : root.emptyHeight
 
     implicitHeight: root.bodyHeight // TODO: Adjust with separator and top margin
@@ -31,6 +33,22 @@ Item {
     function resetHover() {
         root.hoverEnabled = false;
         root._hoverAnchored = false;
+    }
+
+    function move(delta) {
+        if (root.count)
+            root.selectedIndex = (root.selectedIndex + delta + root.count) % root.count;
+    }
+
+    // typing resets to the top result
+    onTermChanged: {
+        root.selectedIndex = 0;
+        root.resetHover();
+    }
+
+    onModelChanged: {
+        root.resetHover();
+        root.selectedIndex = Math.min(root.selectedIndex, Math.max(0, root.count - 1));
     }
 
     Separator {
@@ -54,7 +72,6 @@ Item {
         model: root.model
         currentIndex: root.selectedIndex
         onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
-        onModelChanged: root.resetHover()
 
         HoverHandler {
             onPointChanged: {
@@ -88,7 +105,7 @@ Item {
                 title: cell.modelData.title
                 selected: cell.index === root.selectedIndex
                 hoverable: root.hoverEnabled
-                onClicked: root.activated(cell.index)
+                onClicked: root.activated(cell.modelData)
             }
         }
     }
