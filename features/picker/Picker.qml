@@ -20,12 +20,11 @@ Popup {
     readonly property string term: root.text.slice(root.provider?.prefix.length ?? 0).trim()
     readonly property var results: root.provider?.results ?? []
     readonly property bool hasItems: root.results.length > 0
-    readonly property bool listVisible: root.hasItems || root.term !== ""
     readonly property var current: root.results[view.currentIndex] ?? null // -1 on an empty list
 
     readonly property int rowHeight: 48 // TODO: shouldn't be hard-coded, other items might be bigger
-    readonly property int maxListHeight: 480
-    readonly property int listHeight: root.hasItems ? Math.min(root.results.length * root.rowHeight, root.maxListHeight) : 140
+    readonly property int visibleRows: 8 // the list scrolls past this many rows
+    readonly property int listHeight: root.hasItems ? Math.min(root.results.length, root.visibleRows) * root.rowHeight : 140
 
     padding: Theme.spacingLg / 2
     topPadding: Theme.spacingLg
@@ -95,7 +94,7 @@ Popup {
         Layout.fillWidth: true
         Layout.leftMargin: Theme.pad
         Layout.rightMargin: Theme.pad
-        visible: root.listVisible
+        visible: root.hasItems || root.term !== ""
     }
 
     ListView {
@@ -152,7 +151,7 @@ Popup {
     EmptyState {
         Layout.fillWidth: true
         Layout.preferredHeight: root.listHeight
-        visible: root.listVisible && !root.hasItems
+        visible: root.term !== "" && !root.hasItems
         title: "No results"
         description: "No matches for “" + root.term + "”"
     }
