@@ -6,7 +6,7 @@ import QtQuick.Controls
 import qs.config
 import qs.ui
 
-Popup {
+Surface {
     id: root
 
     property list<Provider> providers: []
