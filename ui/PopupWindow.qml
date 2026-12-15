@@ -12,7 +12,7 @@ PanelWindow {
     property alias content: scope.data // Places supplied children inside the focus scope
 
     property string name: "popup"
-    property string keyScope: "" // Default to "common"
+    property string keyScope: "" // Defaults to name; "common" always applies
     property Item focusTarget: null
     property string argument: ""
     property bool closeOnBackdropClick: true
@@ -81,7 +81,7 @@ PanelWindow {
         anchors.fill: parent
 
         Keys.onPressed: e => {
-            const a = KeyMap.lookup(root.keyScope || root.name, e);
+            const a = KeyMap.lookup(root.keyScope || root.name, e) || KeyMap.lookup("common", e);
             if (!a)
                 return;
 

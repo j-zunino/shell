@@ -47,7 +47,6 @@ Singleton {
     }
 
     function lookup(scope, e) {
-        const key = describe(e);
-        return binds[scope]?.[key] ?? binds.common[key] ?? "";
+        return binds[scope]?.[describe(e)] ?? "";
     }
 }

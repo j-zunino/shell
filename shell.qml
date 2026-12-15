@@ -1,4 +1,5 @@
 import Quickshell
+import QtQuick
 import qs.features.picker
 import qs.features.providers
 import qs.ui
@@ -25,18 +26,5 @@ ShellRoot {
 
         onOpened: arg => picker.text = arg
         onHidden: picker.reset()
-    }
-
-    PopupWindow {
-        id: panel
-        name: "panel"
-        focusTarget: surface
-
-        content: [
-            Popup {
-                id: surface
-                anchors.centerIn: parent
-            }
-        ]
     }
 }
