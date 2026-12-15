@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls
 import qs.config
 import qs.ui
 
@@ -141,6 +142,10 @@ Popup {
             selected: ListView.isCurrentItem
             hoverable: root.hoverEnabled
             onClicked: root.accept(modelData)
+        }
+
+        ScrollBar.vertical: ScrollBar {
+            policy: ScrollBar.AsNeeded
         }
     }
 
