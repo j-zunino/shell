@@ -18,10 +18,6 @@ PanelWindow {
     property string argument: ""
     property bool closeOnBackdropClick: true
 
-    signal opened(string argument)
-    signal hidden
-    signal action(string name)
-
     visible: false
     color: "transparent"
 
@@ -33,6 +29,10 @@ PanelWindow {
     WlrLayershell.namespace: root.name
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: root.visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
+    signal opened(string argument)
+    signal hidden
+    signal action(string name)
 
     function show(arg = "") {
         root.argument = arg;

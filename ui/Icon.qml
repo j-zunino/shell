@@ -9,12 +9,12 @@ Item {
 
     property string name: "" // theme icon name or absolute path
     property int size: 24
-
     property Component fallback: Component {
         Rectangle {
-            anchors.fill: parent
             radius: root.size / 4
             color: Theme.opacity(Theme.border, 0.4)
+
+            anchors.fill: parent
         }
     }
 
@@ -24,9 +24,10 @@ Item {
     Image {
         id: image
         anchors.fill: parent
+        sourceSize: Qt.size(root.size, root.size)
+
         asynchronous: true
         fillMode: Image.PreserveAspectFit
-        sourceSize: Qt.size(root.size, root.size)
         source: !root.name ? "" : root.name.startsWith("/") ? "file://" + root.name : Quickshell.iconPath(root.name, true)
     }
 

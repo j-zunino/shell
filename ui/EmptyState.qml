@@ -7,7 +7,6 @@ Item {
 
     property string title: ""
     property string description: ""
-
     readonly property int maxWidth: 320
 
     implicitWidth: maxWidth
@@ -20,25 +19,27 @@ Item {
         spacing: Theme.spacingMd
 
         Text {
-            visible: root.title !== ""
-            Layout.fillWidth: true
             text: root.title
             color: Theme.fg
             font.pixelSize: Theme.fontSizeLg
             font.family: Theme.font
             horizontalAlignment: Text.AlignHCenter
+
+            visible: root.title !== ""
+            Layout.fillWidth: true
         }
 
         // TODO: Wrap text
         Text {
-            visible: root.description !== ""
-            Layout.fillWidth: true
             text: root.description
             color: Theme.muted
             font.pixelSize: Theme.fontSizeSm
             font.family: Theme.font
             wrapMode: Text.WordWrap
             horizontalAlignment: Text.AlignHCenter
+
+            visible: root.description !== ""
+            Layout.fillWidth: true
         }
     }
 }

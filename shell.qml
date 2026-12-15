@@ -9,18 +9,17 @@ ShellRoot {
         id: launcher
         name: "launcher"
         focusTarget: picker.input
-
         content: [
             Picker {
                 id: picker
-                onDismissed: launcher.hide()
+                providers: [
+                    AppsProvider {}
+                ]
 
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: parent.height * 0.25
 
-                providers: [
-                    AppsProvider {}
-                ]
+                onDismissed: launcher.hide()
             }
         ]
 

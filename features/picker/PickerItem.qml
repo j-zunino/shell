@@ -5,17 +5,17 @@ import qs.ui
 
 Rectangle {
     id: root
-    radius: Theme.radius
-    color: root.selected || root.hovered ? Theme.selectedFill : "transparent"
-
-    signal clicked
 
     property string icon: ""
     property string title: ""
     property bool selected: false
     property bool hoverable: true
-
     readonly property bool hovered: hoverHandler.hovered
+
+    signal clicked
+
+    radius: Theme.radius
+    color: root.selected || root.hovered ? Theme.selectedFill : "transparent"
 
     HoverHandler {
         id: hoverHandler
@@ -39,7 +39,6 @@ Rectangle {
         }
 
         Text {
-            Layout.fillWidth: true
             text: root.title
             textFormat: Text.PlainText // never interpret entry text as rich text
             maximumLineCount: 1
@@ -47,6 +46,8 @@ Rectangle {
             color: Theme.fg
             font.pixelSize: Theme.fontSizeLg
             font.family: Theme.font
+
+            Layout.fillWidth: true
         }
     }
 }

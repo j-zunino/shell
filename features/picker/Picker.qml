@@ -9,28 +9,27 @@ import qs.ui
 Surface {
     id: root
 
-    property list<Provider> providers: []
     property alias text: input.text
     property alias input: input
 
-    readonly property Provider provider: {
-        const on = Array.from(root.providers).filter(p => p.enabled);
-        return on.find(p => p.prefix && root.text.startsWith(p.prefix)) ?? on.find(p => !p.prefix) ?? null;
-    }
-    readonly property string term: root.text.slice(root.provider?.prefix.length ?? 0).trim()
-    readonly property var results: root.provider?.results ?? []
-    readonly property bool hasItems: root.results.length > 0
-    readonly property var current: root.results[view.currentIndex] ?? null // -1 on an empty list
+    property bool hoverEnabled: false
+    property var hoverAnchor: null
 
     readonly property int rowHeight: 48 // TODO: shouldn't be hard-coded, other items might be bigger
     readonly property int visibleRows: 8 // the list scrolls past this many rows
     readonly property int listPadding: Theme.spacingSm
     readonly property int listHeight: root.hasItems ? Math.min(root.results.length, root.visibleRows) * root.rowHeight + root.listPadding * 2 : 140
 
-    padding: 0
-    spacing: 0
+    readonly property string term: root.text.slice(root.provider?.prefix.length ?? 0).trim()
+    readonly property var results: root.provider?.results ?? []
+    readonly property bool hasItems: root.results.length > 0
+    readonly property var current: root.results[view.currentIndex] ?? null // -1 on an empty list
 
-    implicitWidth: 600
+    property list<Provider> providers: []
+    readonly property Provider provider: {
+        const on = Array.from(root.providers).filter(p => p.enabled);
+        return on.find(p => p.prefix && root.text.startsWith(p.prefix)) ?? on.find(p => !p.prefix) ?? null;
+    }
 
     signal dismissed
 
@@ -41,9 +40,6 @@ Surface {
         root.dismissed();
         provider?.activated(item);
     }
-
-    property bool hoverEnabled: false
-    property var hoverAnchor: null
 
     function move(delta) {
         if (view.count)
@@ -71,6 +67,11 @@ Surface {
         }
     }
 
+    padding: 0
+    spacing: 0
+
+    implicitWidth: 600
+
     onTermChanged: view.currentIndex = 0
 
     Binding {
@@ -81,23 +82,23 @@ Surface {
 
     Input {
         id: input
+        placeholder: root.provider?.placeholder ?? ""
+        keyScope: "picker"
+
         Layout.fillWidth: true
         Layout.preferredHeight: contentHeight
         Layout.margins: Theme.spacingLg
 
-        placeholder: root.provider?.placeholder ?? ""
-        keyScope: "picker"
         onAction: name => root.handle(name)
     }
 
     Separator {
-        Layout.fillWidth: true
         visible: root.hasItems || root.term !== ""
+        Layout.fillWidth: true
     }
 
     ListView {
         id: view
-        visible: root.hasItems
 
         Layout.fillWidth: true
         Layout.preferredHeight: root.listHeight
@@ -108,6 +109,7 @@ Surface {
         reuseItems: true
         boundsBehavior: Flickable.StopAtBounds
         model: root.results
+        visible: root.hasItems
 
         // Keep the cursor inside a list that just shrank.
         onCountChanged: view.currentIndex = Math.min(Math.max(view.currentIndex, 0), view.count - 1)
@@ -135,6 +137,7 @@ Surface {
 
         delegate: Item {
             id: row
+
             required property var modelData
 
             width: ListView.view.width
@@ -146,11 +149,12 @@ Surface {
 
                 selected: row.ListView.isCurrentItem
                 hoverable: root.hoverEnabled
-                onClicked: root.accept(row.modelData)
 
                 anchors.fill: parent
                 anchors.leftMargin: root.listPadding
                 anchors.rightMargin: root.listPadding
+
+                onClicked: root.accept(row.modelData)
             }
         }
 
@@ -162,9 +166,9 @@ Surface {
     EmptyState {
         title: "No results"
         description: "No matches for “" + root.term + "”"
-        visible: root.term !== "" && !root.hasItems
 
         Layout.fillWidth: true
         Layout.preferredHeight: root.listHeight
+        visible: root.term !== "" && !root.hasItems
     }
 }

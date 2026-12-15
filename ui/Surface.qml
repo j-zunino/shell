@@ -14,11 +14,12 @@ Rectangle {
     property int leftPadding: padding
     property int rightPadding: padding
 
-    implicitWidth: column.implicitWidth + leftPadding + rightPadding
-    implicitHeight: column.implicitHeight + topPadding + bottomPadding
     radius: Theme.radius
     color: Theme.bg
     border.color: Theme.opacity(Theme.border, 0.5)
+
+    implicitWidth: column.implicitWidth + leftPadding + rightPadding
+    implicitHeight: column.implicitHeight + topPadding + bottomPadding
 
     // Swallow clicks on the popup
     MouseArea {
