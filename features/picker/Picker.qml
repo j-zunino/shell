@@ -37,8 +37,9 @@ Popup {
     function accept(item) {
         if (!item)
             return;
-        root.provider?.activated(item);
+        const provider = root.provider; // dismissal resets text, which can flip the active provider
         root.dismissed();
+        provider?.activated(item);
     }
 
     property bool hoverEnabled: false
