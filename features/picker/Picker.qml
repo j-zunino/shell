@@ -24,11 +24,11 @@ Surface {
 
     readonly property int rowHeight: 48 // TODO: shouldn't be hard-coded, other items might be bigger
     readonly property int visibleRows: 8 // the list scrolls past this many rows
-    readonly property int listHeight: root.hasItems ? Math.min(root.results.length, root.visibleRows) * root.rowHeight : 140
+    readonly property int listPadding: Theme.spacingSm
+    readonly property int listHeight: root.hasItems ? Math.min(root.results.length, root.visibleRows) * root.rowHeight + root.listPadding * 2 : 140
 
-    padding: Theme.spacingLg / 2
-    topPadding: Theme.spacingLg
-    spacing: Theme.spacingMd
+    padding: 0
+    spacing: 0
 
     implicitWidth: 600
 
@@ -71,7 +71,6 @@ Surface {
         }
     }
 
-    // A new term starts again from the top result.
     onTermChanged: view.currentIndex = 0
 
     Binding {
@@ -84,8 +83,8 @@ Surface {
         id: input
         Layout.fillWidth: true
         Layout.preferredHeight: contentHeight
-        Layout.leftMargin: Theme.pad
-        Layout.rightMargin: Theme.pad
+        Layout.margins: Theme.spacingLg
+
         placeholder: root.provider?.placeholder ?? ""
         keyScope: "picker"
         onAction: name => root.handle(name)
@@ -93,16 +92,18 @@ Surface {
 
     Separator {
         Layout.fillWidth: true
-        Layout.leftMargin: Theme.pad
-        Layout.rightMargin: Theme.pad
         visible: root.hasItems || root.term !== ""
     }
 
     ListView {
         id: view
+        visible: root.hasItems
+
         Layout.fillWidth: true
         Layout.preferredHeight: root.listHeight
-        visible: root.hasItems
+        topMargin: root.listPadding
+        bottomMargin: root.listPadding
+
         clip: true
         reuseItems: true
         boundsBehavior: Flickable.StopAtBounds
@@ -132,16 +133,25 @@ Surface {
             }
         }
 
-        delegate: PickerItem {
+        delegate: Item {
+            id: row
             required property var modelData
 
             width: ListView.view.width
             height: root.rowHeight
-            icon: modelData.icon ?? ""
-            title: modelData.title
-            selected: ListView.isCurrentItem
-            hoverable: root.hoverEnabled
-            onClicked: root.accept(modelData)
+
+            PickerItem {
+                icon: row.modelData.icon ?? ""
+                title: row.modelData.title
+
+                selected: row.ListView.isCurrentItem
+                hoverable: root.hoverEnabled
+                onClicked: root.accept(row.modelData)
+
+                anchors.fill: parent
+                anchors.leftMargin: root.listPadding
+                anchors.rightMargin: root.listPadding
+            }
         }
 
         ScrollBar.vertical: ScrollBar {
@@ -150,10 +160,11 @@ Surface {
     }
 
     EmptyState {
-        Layout.fillWidth: true
-        Layout.preferredHeight: root.listHeight
-        visible: root.term !== "" && !root.hasItems
         title: "No results"
         description: "No matches for “" + root.term + "”"
+        visible: root.term !== "" && !root.hasItems
+
+        Layout.fillWidth: true
+        Layout.preferredHeight: root.listHeight
     }
 }

@@ -9,5 +9,5 @@ Rectangle {
 
     implicitWidth: vertical ? thickness : 0
     implicitHeight: vertical ? 0 : thickness
-    color: Theme.border
+    color: Theme.opacity(Theme.border, 0.5)
 }
