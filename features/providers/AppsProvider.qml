@@ -9,7 +9,7 @@ Provider {
                 id: "app:" + e.id,
                 icon: e.icon,
                 title: e.name,
-                key: (e.name + " " + (e.comment ?? "")).toLowerCase(),
+                key: Matcher.normalize(e.name + " " + (e.comment ?? "")),
                 entry: e
             }))
 

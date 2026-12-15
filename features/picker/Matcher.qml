@@ -8,10 +8,12 @@ Singleton {
 
     readonly property var wordBoundary: /[\s\-_./\\:]/
 
-    // Items carry a lowercase `key`; returns a ranked, capped list. Case and
-    // diacritics are folded, every whitespace-separated token must be a
-    // subsequence, consecutive matches and word starts rank high, gaps are
-    // penalised, ties keep source order.
+    // Items carry a `key` already run through normalize(); returns a ranked,
+    // capped list. Every whitespace-separated token must be a subsequence,
+    // consecutive matches and word starts rank high, gaps are penalised, ties
+    // keep source order.
+    // Folds case and diacritics. Providers must run their `key` through this
+    // once, so matching never re-normalizes the same strings per keystroke.
     function normalize(text) {
         const lowered = (text ?? "").toLowerCase();
         if (typeof lowered.normalize !== "function")
@@ -73,7 +75,7 @@ Singleton {
         const tokens = query.split(/\s+/);
         const ranked = [];
         for (let i = 0; i < items.length; i++) {
-            const score = scoreItem(tokens, normalize(items[i].key));
+            const score = scoreItem(tokens, items[i].key);
             if (score >= 0)
                 ranked.push({
                     item: items[i],
