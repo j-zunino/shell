@@ -15,13 +15,15 @@ Rectangle {
     property bool selected: false
     property bool hoverable: true
 
-    readonly property bool hovered: hoverArea.containsMouse
+    readonly property bool hovered: hoverHandler.hovered
 
-    MouseArea {
-        id: hoverArea
-        anchors.fill: parent
-        hoverEnabled: root.hoverable
-        onClicked: root.clicked()
+    HoverHandler {
+        id: hoverHandler
+        enabled: root.hoverable
+    }
+
+    TapHandler {
+        onTapped: root.clicked()
     }
 
     RowLayout {

@@ -41,16 +41,8 @@ Popup {
         root.dismissed();
     }
 
-    // Rows only highlight on hover once the pointer has actually moved, so a window
-    // reopened under a stationary cursor does not highlight the row beneath it.
-    property bool hoverEnabled: true
-    property point _hoverAnchor: Qt.point(0, 0)
-    property bool _hoverAnchored: false
-
-    function resetHover() {
-        root.hoverEnabled = false;
-        root._hoverAnchored = false;
-    }
+    property bool hoverEnabled: false
+    property var hoverAnchor: null
 
     function move(delta) {
         if (view.count)
@@ -60,7 +52,8 @@ Popup {
     function reset() {
         text = "";
         view.currentIndex = 0;
-        root.resetHover();
+        root.hoverEnabled = false;
+        root.hoverAnchor = null;
     }
 
     function handle(name) {
@@ -78,10 +71,7 @@ Popup {
     }
 
     // A new term starts again from the top result.
-    onTermChanged: {
-        view.currentIndex = 0;
-        root.resetHover();
-    }
+    onTermChanged: view.currentIndex = 0
 
     Binding {
         target: root.provider
@@ -129,15 +119,15 @@ Popup {
                 if (root.hoverEnabled)
                     return;
 
-                const p = point.position;
-                if (!root._hoverAnchored) {
-                    root._hoverAnchor = p;
-                    root._hoverAnchored = true;
+                if (root.hoverAnchor === null) {
+                    root.hoverAnchor = point.position;
                     return;
                 }
 
-                if (Math.abs(p.x - root._hoverAnchor.x) > 0.5 || Math.abs(p.y - root._hoverAnchor.y) > 0.5)
+                if (point.position !== root.hoverAnchor) {
+                    root.hoverAnchor = null;
                     root.hoverEnabled = true;
+                }
             }
         }
 
