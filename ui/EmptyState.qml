@@ -8,13 +8,15 @@ Item {
     property string title: ""
     property string description: ""
 
-    implicitWidth: 320
+    readonly property int maxWidth: 320
+
+    implicitWidth: maxWidth
     implicitHeight: column.implicitHeight
 
     ColumnLayout {
         id: column
         anchors.centerIn: parent
-        width: root.width > 0 ? Math.min(320, root.width) : 320
+        width: Math.min(root.maxWidth, root.width || root.maxWidth)
         spacing: Theme.spacingMd
 
         // TODO: Wrap text
