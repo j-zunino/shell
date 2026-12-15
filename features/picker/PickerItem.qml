@@ -36,7 +36,6 @@ Rectangle {
         }
 
         Icon {
-            visible: root.icon !== ""
             name: root.icon
             Layout.alignment: Qt.AlignVCenter
         }
