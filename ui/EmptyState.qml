@@ -19,7 +19,6 @@ Item {
         width: Math.min(root.maxWidth, root.width || root.maxWidth)
         spacing: Theme.spacingMd
 
-        // TODO: Wrap text
         Text {
             visible: root.title !== ""
             Layout.fillWidth: true
@@ -30,6 +29,7 @@ Item {
             horizontalAlignment: Text.AlignHCenter
         }
 
+        // TODO: Wrap text
         Text {
             visible: root.description !== ""
             Layout.fillWidth: true
