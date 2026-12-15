@@ -29,11 +29,9 @@ Rectangle {
     RowLayout {
         spacing: Theme.pad
 
-        anchors {
-            fill: parent
-            leftMargin: Theme.pad
-            rightMargin: Theme.pad
-        }
+        anchors.fill: parent
+        anchors.leftMargin: Theme.pad
+        anchors.rightMargin: Theme.pad
 
         Icon {
             name: root.icon

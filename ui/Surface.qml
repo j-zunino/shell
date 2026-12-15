@@ -8,7 +8,7 @@ Rectangle {
     default property alias content: column.data
     property alias spacing: column.spacing
 
-    property int padding: Theme.pad
+    property int padding: Theme.spacingLg
     property int topPadding: padding
     property int bottomPadding: padding
     property int leftPadding: padding
@@ -29,12 +29,10 @@ Rectangle {
         id: column
         spacing: 0
 
-        anchors {
-            fill: parent
-            topMargin: root.topPadding
-            bottomMargin: root.bottomPadding
-            leftMargin: root.leftPadding
-            rightMargin: root.rightPadding
-        }
+        anchors.fill: parent
+        anchors.topMargin: root.topPadding
+        anchors.bottomMargin: root.bottomPadding
+        anchors.leftMargin: root.leftPadding
+        anchors.rightMargin: root.rightPadding
     }
 }

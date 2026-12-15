@@ -24,16 +24,15 @@ PanelWindow {
 
     visible: false
     color: "transparent"
+
+    anchors.top: true
+    anchors.bottom: true
+    anchors.left: true
+    anchors.right: true
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: root.name
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: root.visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    anchors {
-        top: true
-        bottom: true
-        left: true
-        right: true
-    }
 
     function show(arg = "") {
         root.argument = arg;
