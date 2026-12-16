@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Controls
 import qs.config
 import qs.ui
 
@@ -26,10 +25,9 @@ Surface {
     readonly property var current: root.results[view.currentIndex] ?? null // -1 on an empty list
 
     property list<Provider> providers: []
-    readonly property Provider provider: {
-        const on = Array.from(root.providers).filter(p => p.enabled);
-        return on.find(p => p.prefix && root.text.startsWith(p.prefix)) ?? on.find(p => !p.prefix) ?? null;
-    }
+    // Rebuild the enabled set only when providers change, not on every keystroke.
+    readonly property var enabledProviders: Array.from(root.providers).filter(p => p.enabled)
+    readonly property Provider provider: root.enabledProviders.find(p => p.prefix && root.text.startsWith(p.prefix)) ?? root.enabledProviders.find(p => !p.prefix) ?? null
 
     signal dismissed
 
@@ -176,8 +174,15 @@ Surface {
             }
         }
 
-        ScrollBar.vertical: ScrollBar {
-            policy: ScrollBar.AsNeeded
+        // TODO: Dragging, hover, show only when needed, clips at the bottom
+        Rectangle {
+            width: 4
+            radius: width / 2
+            color: Theme.opacity(Theme.border, 0.5)
+            visible: view.visibleArea.heightRatio < 0.999
+            x: view.width - width - 2
+            y: Math.min(view.height - height, view.visibleArea.yPosition * view.height)
+            height: Math.max(24, view.visibleArea.heightRatio * view.height)
         }
     }
 
