@@ -80,16 +80,24 @@ Surface {
         value: root.term
     }
 
-    Input {
-        id: input
-        placeholder: root.provider?.placeholder ?? ""
-        keyScope: "picker"
-
-        Layout.fillWidth: true
-        Layout.preferredHeight: contentHeight
+    RowLayout {
         Layout.margins: Theme.spacingLg
 
-        onAction: name => root.handle(name)
+        Input {
+            id: input
+            placeholder: root.provider?.placeholder ?? ""
+            keyScope: "picker"
+
+            Layout.fillWidth: true
+            Layout.preferredHeight: contentHeight
+
+            onAction: name => root.handle(name)
+        }
+
+        Glyph {
+            icon: Icons.search
+            color: Theme.border
+        }
     }
 
     Separator {
