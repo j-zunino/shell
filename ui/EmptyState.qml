@@ -29,13 +29,12 @@ Item {
             Layout.fillWidth: true
         }
 
-        // TODO: Wrap text
         Text {
             text: root.description
             color: Theme.muted
             font.pixelSize: Theme.fontSizeSm
             font.family: Theme.font
-            wrapMode: Text.WordWrap
+            wrapMode: Text.Wrap
             horizontalAlignment: Text.AlignHCenter
 
             visible: root.description !== ""
