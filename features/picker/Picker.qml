@@ -11,9 +11,6 @@ Surface {
     property alias text: input.text
     property alias input: input
 
-    property bool hoverEnabled: false
-    property var hoverAnchor: null
-
     readonly property int rowHeight: 48 // TODO: shouldn't be hard-coded, other items might be bigger
     readonly property int visibleRows: 8 // the list scrolls past this many rows
     readonly property int listPadding: Theme.spacingSm
@@ -48,8 +45,6 @@ Surface {
         text = "";
         view.currentIndex = 0;
         view.contentY = -root.listPadding; // the resting position; 0 would eat the top margin
-        root.hoverEnabled = false;
-        root.hoverAnchor = null;
     }
 
     function handle(name) {
@@ -134,23 +129,6 @@ Surface {
             view.contentY = Math.max(lowest, Math.min(view.contentY, highest));
         }
 
-        HoverHandler {
-            onPointChanged: {
-                if (root.hoverEnabled)
-                    return;
-
-                if (root.hoverAnchor === null) {
-                    root.hoverAnchor = point.position;
-                    return;
-                }
-
-                if (point.position !== root.hoverAnchor) {
-                    root.hoverAnchor = null;
-                    root.hoverEnabled = true;
-                }
-            }
-        }
-
         delegate: Item {
             id: row
 
@@ -164,7 +142,6 @@ Surface {
                 title: row.modelData.title
 
                 selected: row.ListView.isCurrentItem
-                hoverable: root.hoverEnabled
 
                 anchors.fill: parent
                 anchors.leftMargin: root.listPadding

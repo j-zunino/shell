@@ -9,17 +9,14 @@ Rectangle {
     property string icon: ""
     property string title: ""
     property bool selected: false
-    property bool hoverable: true
-    readonly property bool hovered: hoverHandler.hovered
 
     signal clicked
 
     radius: Theme.radius
-    color: root.selected || root.hovered ? Theme.selectedFill : "transparent"
+    color: root.selected || hover.hovered ? Theme.selectedFill : "transparent"
 
     HoverHandler {
-        id: hoverHandler
-        enabled: root.hoverable
+        id: hover
     }
 
     TapHandler {
