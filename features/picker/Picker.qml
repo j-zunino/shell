@@ -49,6 +49,7 @@ Surface {
     function reset() {
         text = "";
         view.currentIndex = 0;
+        view.contentY = -root.listPadding; // the resting position; 0 would eat the top margin
         root.hoverEnabled = false;
         root.hoverAnchor = null;
     }
@@ -72,7 +73,10 @@ Surface {
 
     implicitWidth: 600
 
-    onTermChanged: view.currentIndex = 0
+    onTermChanged: {
+        view.currentIndex = 0;
+        view.contentY = -root.listPadding;
+    }
 
     Binding {
         target: root.provider
