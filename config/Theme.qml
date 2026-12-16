@@ -30,7 +30,7 @@ Singleton {
     readonly property color selectedFill: base01
 
     readonly property int radius: 12
-    readonly property int pad: 12 // TODO: Remove
+
     readonly property int spacingXs: 4
     readonly property int spacingSm: 6
     readonly property int spacingMd: 16
