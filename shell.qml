@@ -7,7 +7,7 @@ import qs.ui
 ShellRoot {
     PopupWindow {
         id: launcher
-        name: "launcher"
+        name: "picker"
         focusTarget: picker.input
         content: [
             Picker {
