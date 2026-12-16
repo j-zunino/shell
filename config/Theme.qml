@@ -1,4 +1,5 @@
 pragma Singleton
+
 import QtQuick
 import Quickshell
 
@@ -25,20 +26,26 @@ Singleton {
 
     readonly property color bg: base00
     readonly property color fg: base06
+    readonly property color muted: base04
+    readonly property color selectedFill: base01
 
-    readonly property int pad: 12
-    readonly property int radius: 0
+    readonly property int radius: 12
+
+    readonly property int spacingXs: 4
+    readonly property int spacingSm: 6
+    readonly property int spacingMd: 16
+    readonly property int spacingLg: 20
 
     readonly property string font: "Inter"
 
     readonly property int fontSizeBase: 14
-    readonly property int fontSizeXs: Math.round(fontSizeBase * 0.75)   // 12
-    readonly property int fontSizeSm: Math.round(fontSizeBase * 0.875)  // 14
-    readonly property int fontSizeLg: Math.round(fontSizeBase * 1.125)  // 18
-    readonly property int fontSizeXl: Math.round(fontSizeBase * 1.25)   // 20
-    readonly property int fontSize2xl: Math.round(fontSizeBase * 1.5)   // 24
-    readonly property int fontSize3xl: Math.round(fontSizeBase * 1.875) // 30
-    readonly property int fontSize4xl: Math.round(fontSizeBase * 2.25)  // 36
+    readonly property int fontSizeXs: Math.round(fontSizeBase * 0.75)   // 11
+    readonly property int fontSizeSm: Math.round(fontSizeBase * 0.875)  // 12
+    readonly property int fontSizeLg: Math.round(fontSizeBase * 1.125)  // 16
+    readonly property int fontSizeXl: Math.round(fontSizeBase * 1.25)   // 18
+    readonly property int fontSize2xl: Math.round(fontSizeBase * 1.5)   // 21
+    readonly property int fontSize3xl: Math.round(fontSizeBase * 1.875) // 26
+    readonly property int fontSize4xl: Math.round(fontSizeBase * 2.25)  // 32
 
     function opacity(base, alpha) {
         return Qt.rgba(base.r, base.g, base.b, base.a * alpha);
