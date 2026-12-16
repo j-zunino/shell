@@ -114,8 +114,14 @@ Surface {
         // Keep the cursor inside a list that just shrank.
         onCountChanged: view.currentIndex = Math.min(Math.max(view.currentIndex, 0), view.count - 1)
         onCurrentIndexChanged: {
-            if (view.currentIndex >= 0)
-                view.positionViewAtIndex(view.currentIndex, ListView.Contain);
+            if (view.currentIndex < 0)
+                return;
+
+            // positionViewAtIndex ignores the margins
+            const top = view.originY + view.currentIndex * root.rowHeight;
+            const lowest = top + root.rowHeight + root.listPadding - view.height;
+            const highest = top - root.listPadding;
+            view.contentY = Math.max(lowest, Math.min(view.contentY, highest));
         }
 
         HoverHandler {
