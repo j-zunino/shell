@@ -29,7 +29,7 @@ Item {
                 readonly property string label: modelData ?? ""
                 readonly property bool compact: label.length <= 2
 
-                implicitWidth: root.keycaps ? Math.max(compact ? implicitHeight : 0, text.implicitWidth + (compact ? Theme.spacingSm + Theme.spacingXs : Theme.pad)) : text.implicitWidth
+                implicitWidth: root.keycaps ? Math.max(compact ? implicitHeight : 0, text.implicitWidth + (compact ? Theme.spacingSm + Theme.spacingXs : Theme.spacingMd)) : text.implicitWidth
                 implicitHeight: root.keycapSize
 
                 Rectangle {
