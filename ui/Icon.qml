@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import Quickshell
 import qs.config
 
 Item {
@@ -28,7 +27,7 @@ Item {
 
         asynchronous: true
         fillMode: Image.PreserveAspectFit
-        source: !root.name ? "" : root.name.startsWith("/") ? "file://" + root.name : Quickshell.iconPath(root.name, true)
+        source: !root.name ? "" : root.name.startsWith("/") ? "file://" + root.name : IconCache.path(root.name)
     }
 
     Loader {
