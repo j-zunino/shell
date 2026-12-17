@@ -25,6 +25,8 @@ Item {
         anchors.fill: parent
         sourceSize: Qt.size(root.size, root.size)
 
+        smooth: false
+        mipmap: false
         asynchronous: true
         fillMode: Image.PreserveAspectFit
         source: !root.name ? "" : root.name.startsWith("/") ? "file://" + root.name : IconCache.path(root.name)
