@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Layouts
 import qs.config
 import qs.ui
 
@@ -15,6 +14,8 @@ Rectangle {
     radius: Theme.radius
     color: root.selected || hover.hovered ? Theme.selectedFill : "transparent"
 
+    implicitHeight: Math.max(iconItem.implicitHeight, titleText.implicitHeight) + Theme.spacingMd * 2
+
     HoverHandler {
         id: hover
     }
@@ -23,28 +24,28 @@ Rectangle {
         onTapped: root.clicked()
     }
 
-    RowLayout {
-        spacing: Theme.spacingMd
+    Icon {
+        id: iconItem
+        name: root.icon
 
-        anchors.fill: parent
+        anchors.left: parent.left
         anchors.leftMargin: Theme.spacingMd
+        anchors.verticalCenter: parent.verticalCenter
+    }
+
+    Text {
+        id: titleText
+        text: root.title
+        textFormat: Text.PlainText // never interpret entry text as rich text
+        wrapMode: Text.WordWrap
+        color: Theme.fg
+        font.pixelSize: Theme.fontSizeLg
+        font.family: Theme.font
+
+        anchors.left: iconItem.right
+        anchors.leftMargin: Theme.spacingMd
+        anchors.right: parent.right
         anchors.rightMargin: Theme.spacingMd
-
-        Icon {
-            name: root.icon
-            Layout.alignment: Qt.AlignVCenter
-        }
-
-        Text {
-            text: root.title
-            textFormat: Text.PlainText // never interpret entry text as rich text
-            maximumLineCount: 1
-            elide: Text.ElideRight
-            color: Theme.fg
-            font.pixelSize: Theme.fontSizeLg
-            font.family: Theme.font
-
-            Layout.fillWidth: true
-        }
+        anchors.verticalCenter: parent.verticalCenter
     }
 }
