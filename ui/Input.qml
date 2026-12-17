@@ -1,7 +1,7 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import qs.config
 
-// Not to be confused with a field input, this component main usage is for the picker.
 TextInput {
     id: root
 
@@ -15,9 +15,16 @@ TextInput {
     color: Theme.fg
     selectionColor: Theme.opacity(Theme.fg, 0.2)
 
-    clip: true
-
     signal action(string name)
+
+    cursorDelegate: Rectangle {
+        width: 2
+        color: Theme.accent
+        x: root.cursorRectangle.x
+        y: root.cursorRectangle.y
+        height: root.cursorRectangle.height
+        visible: root.activeFocus
+    }
 
     Text {
         verticalAlignment: root.verticalAlignment
