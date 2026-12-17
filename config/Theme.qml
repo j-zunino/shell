@@ -32,9 +32,13 @@ Singleton {
     readonly property int radius: 12
 
     readonly property int spacingXs: 4
-    readonly property int spacingSm: 6
-    readonly property int spacingMd: 16
-    readonly property int spacingLg: 20
+    readonly property int spacingSm: 8
+    readonly property int spacingMd: 12
+    readonly property int spacingLg: 16
+    readonly property int spacingXl: 24
+    readonly property int spacing2Xl: 32
+    readonly property int spacing3Xl: 48
+    readonly property int spacing4Xl: 64
 
     readonly property string font: "Inter"
 
