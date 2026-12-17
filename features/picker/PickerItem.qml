@@ -8,13 +8,14 @@ Rectangle {
     property string icon: ""
     property string title: ""
     property bool selected: false
+    readonly property int padding: Theme.spacingSm
 
     signal clicked
 
     radius: Theme.radius
     color: root.selected || hover.hovered ? Theme.selectedFill : "transparent"
 
-    implicitHeight: Math.max(iconItem.implicitHeight, titleText.implicitHeight) + Theme.spacingMd * 2
+    implicitHeight: Math.max(iconItem.implicitHeight, titleText.implicitHeight) + root.padding * 2
 
     HoverHandler {
         id: hover
@@ -29,7 +30,7 @@ Rectangle {
         name: root.icon
 
         anchors.left: parent.left
-        anchors.leftMargin: Theme.spacingMd
+        anchors.leftMargin: root.padding
         anchors.verticalCenter: parent.verticalCenter
     }
 
@@ -43,9 +44,9 @@ Rectangle {
         font.family: Theme.font
 
         anchors.left: iconItem.right
-        anchors.leftMargin: Theme.spacingMd
+        anchors.leftMargin: root.padding
         anchors.right: parent.right
-        anchors.rightMargin: Theme.spacingMd
+        anchors.rightMargin: root.padding
         anchors.verticalCenter: parent.verticalCenter
     }
 }
