@@ -97,10 +97,11 @@ Surface {
     ListView {
         id: list
 
+        property int listHeight: 400 + root.border.width + list.padding * 2
         readonly property int padding: Theme.spacingSm
 
         width: parent.width
-        height: 400 + list.padding
+        height: listHeight
 
         topMargin: list.padding
         bottomMargin: list.padding
@@ -136,19 +137,19 @@ Surface {
 
         // TODO: Dragging, hover, show only when needed, clips at the bottom
         Rectangle {
-            width: 4
-            radius: width / 2
             color: Theme.opacity(Theme.border, 0.5)
+            radius: width / 2
+            width: 4
+            height: Math.max(24, list.visibleArea.heightRatio * list.height)
             visible: list.visibleArea.heightRatio < 0.999
             x: list.width - width - 2
             y: Math.min(list.height - height, list.visibleArea.yPosition * list.height)
-            height: Math.max(24, list.visibleArea.heightRatio * list.height)
         }
     }
 
     EmptyState {
         width: parent.width
-        height: 400 + list.padding
+        height: list.height
 
         title: "No results"
         description: "No matches for “" + root.term + "”"
