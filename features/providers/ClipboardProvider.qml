@@ -13,6 +13,16 @@ Provider {
     icon: Icons.clip
     loading: watcher.running || list.running
     results: root.watching ? Matcher.filter(root.entries, root.query, root.limit) : []
+
+    sidepanel: Component {
+        TextPreview {
+            text: root.previewText
+            itemId: root.currentItem?.id ?? ""
+
+            anchors.fill: parent
+        }
+    }
+
     emptyMessage: {
         if (!root.refreshed || root.loading)
             return "";
@@ -29,7 +39,82 @@ Provider {
     property bool watching: false
     property bool failed: false
 
-    sidepanel: Component {}
+    property string previewText: ""
+    property string decodingId: ""
+
+    onCurrentItemChanged: updatePreview()
+
+    function previewId() {
+        const item = root.currentItem;
+        return item && (item.kind === "text" || item.kind === "link") ? item.id : "";
+    }
+
+    function ensureDecode(id) {
+        if (root.decodingId || !Cache.claimText("clipboard", id))
+            return;
+        startDecode(id);
+    }
+
+    function updatePreview() {
+        const id = previewId();
+        if (!id) {
+            previewText = "";
+            return;
+        }
+
+        const cached = Cache.getText("clipboard", id);
+        if (cached !== undefined) {
+            previewText = cached;
+            return;
+        }
+
+        previewText = "";
+        root.ensureDecode(id);
+    }
+
+    function startDecode(id) {
+        decodingId = id;
+        decode.targetId = id;
+        decode.command = ["cliphist", "decode", id];
+        decode.running = true;
+    }
+
+    function continuePreview(finishedId) {
+        const requested = previewId();
+        if (!requested || requested === finishedId)
+            return;
+
+        const cached = Cache.getText("clipboard", requested);
+        if (cached !== undefined) {
+            previewText = cached;
+            return;
+        }
+
+        Qt.callLater(() => {
+            if (!root.decodingId && previewId() === requested)
+                root.ensureDecode(requested);
+        });
+    }
+
+    function finishDecode(id, text) {
+        if (root.decodingId !== id)
+            return;
+        root.decodingId = "";
+        Cache.putText("clipboard", id, text);
+
+        if (previewId() === id)
+            previewText = text;
+        else
+            root.continuePreview(id);
+    }
+
+    function failDecode(id) {
+        if (root.decodingId !== id)
+            return;
+        root.decodingId = "";
+        Cache.releaseText("clipboard", id);
+        root.continuePreview(id);
+    }
 
     function parse(output) {
         const parsed = [];
@@ -52,6 +137,7 @@ Provider {
             parsed.push({
                 id: id,
                 title: title,
+                kind: type,
                 key: Matcher.normalize(title),
                 glyph: Icons[type]
             });
@@ -91,6 +177,19 @@ Provider {
             root.failed = code !== 0;
             if (root.failed)
                 root.entries = [];
+        }
+    }
+
+    Process {
+        id: decode
+        property string targetId: ""
+        stdout: StdioCollector {
+            waitForEnd: true
+            onStreamFinished: root.finishDecode(decode.targetId, text)
+        }
+        onExited: code => {
+            if (code !== 0)
+                root.failDecode(decode.targetId);
         }
     }
 }
