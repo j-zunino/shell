@@ -12,14 +12,18 @@ ShellRoot {
         content: [
             Picker {
                 id: picker
-                providers: [
-                    AppsProvider {}
-                ]
+                providers: [appsProvider, clipboardProvider]
 
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: parent.height * 0.25
 
                 onDismissed: launcher.hide()
+            },
+            AppsProvider {
+                id: appsProvider
+            },
+            ClipboardProvider {
+                id: clipboardProvider
             }
         ]
 
