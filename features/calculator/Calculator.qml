@@ -11,6 +11,7 @@ Singleton {
     property string expression: ""
     property string result: ""
     property bool failed: false
+    property int requestId: 0
     readonly property bool busy: debounce.running || proc.running
 
     function evaluate(expr) {
@@ -18,25 +19,29 @@ Singleton {
         root.expression = value;
         root.result = "";
         root.failed = false;
+        root.requestId += 1;
         proc.retry = false;
 
         if (!value.trim()) {
-            debounce.stop();
-            if (proc.running)
-                proc.running = false;
+            root.cancel();
             return;
         }
 
         const cached = Cache.getText("calc", value);
         if (cached !== undefined) {
-            debounce.stop();
-            if (proc.running)
-                proc.running = false;
+            root.cancel();
             root.result = cached;
             return;
         }
 
         debounce.restart();
+    }
+
+    function cancel() {
+        debounce.stop();
+        proc.retry = false;
+        if (proc.running)
+            proc.running = false;
     }
 
     function trigger() {
@@ -61,13 +66,14 @@ Singleton {
     }
 
     function start(expr) {
+        proc.runId = root.requestId;
         proc.expr = expr;
         proc.output = "";
         proc.streamDone = false;
         proc.exited = false;
         proc.exitCode = 0;
         proc.retry = false;
-        proc.command = ["qalc", "-t", expr];
+        proc.command = ["qalc", "-t", "--", expr];
         proc.running = true;
     }
 
@@ -77,16 +83,17 @@ Singleton {
 
         if (proc.retry) {
             proc.retry = false;
-            if (!debounce.running && proc.expr === root.expression)
+            if (!debounce.running)
                 root.trigger();
             return;
         }
 
-        if (proc.expr !== root.expression)
+        if (proc.runId !== root.requestId)
             return;
 
         const output = proc.output.trim();
-        if (proc.exitCode !== 0 || !output || /(?:^|\n)\s*error:/i.test(output)) {
+        const compact = output.replace(/\s+/g, "");
+        if (proc.exitCode !== 0 || !output || compact === proc.expr.replace(/\s+/g, "") || /(?:^|\n)\s*error:/i.test(output)) {
             root.result = "";
             root.failed = true;
             return;
@@ -108,6 +115,7 @@ Singleton {
         id: proc
 
         property string expr: ""
+        property int runId: 0
         property string output: ""
         property bool streamDone: false
         property bool exited: false
@@ -131,7 +139,7 @@ Singleton {
 
         onRunningChanged: {
             // A failed start never emits exited; treat it as a failed evaluation.
-            if (!running && !proc.exited && !proc.streamDone && !proc.retry && proc.expr === root.expression) {
+            if (!running && !proc.exited && !proc.streamDone && !proc.retry && proc.runId === root.requestId) {
                 root.result = "";
                 root.failed = true;
             }
