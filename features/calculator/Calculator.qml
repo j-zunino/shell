@@ -73,7 +73,7 @@ Singleton {
         proc.exited = false;
         proc.exitCode = 0;
         proc.retry = false;
-        proc.command = ["qalc", "-t", "--", expr];
+        proc.command = ["qalc", "-t", "-s", "fractions dual", "--", expr];
         proc.running = true;
     }
 
