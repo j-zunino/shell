@@ -10,8 +10,8 @@ Scope {
     // set by the window
     property string query: ""           // input without the prefix
     property bool loading: false        // provider is fetching or rebuilding its results
-    property bool active: false         // set by the picker: true while this provider is the selected one
     property var results: []            // set by the provider, synchronously: [{ id, title, key, icon?, ... }] — key must be Matcher.normalize'd; extra fields are provider-specific
 
+    signal selected                    // emitted by the picker when this provider becomes selected
     signal activated(var item)
 }

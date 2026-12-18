@@ -29,7 +29,7 @@ Provider {
                 }));
     }
 
-    onActiveChanged: if (active && !built)
+    onSelected: if (!built)
         rebuild()
 
     placeholder: "Search anything…"

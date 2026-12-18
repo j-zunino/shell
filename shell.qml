@@ -13,7 +13,6 @@ ShellRoot {
             Picker {
                 id: picker
                 providers: [appsProvider, clipboardProvider]
-                open: launcher.visible
 
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: parent.height * 0.25

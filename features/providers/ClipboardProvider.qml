@@ -64,8 +64,7 @@ Provider {
         list.running = true;
     }
 
-    onActiveChanged: if (active)
-        refresh()
+    onSelected: refresh()
 
     onActivated: item => {
         if (!item?.id)

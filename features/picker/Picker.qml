@@ -24,18 +24,6 @@ Surface {
     readonly property var enabledProviders: Array.from(root.providers).filter(p => p && p.enabled) // Rebuild the enabled set only when providers change, not on every keystroke.
     readonly property Provider provider: root.enabledProviders.find(p => p.prefix && root.text.startsWith(p.prefix)) ?? root.enabledProviders.find(p => !p.prefix) ?? null
 
-    property bool open: false
-
-    function syncActive() {
-        for (const p of root.providers) {
-            if (p)
-                p.active = root.open && p === root.provider;
-        }
-    }
-
-    onOpenChanged: syncActive()
-    onProviderChanged: syncActive()
-
     signal dismissed
 
     function accept(item) {
@@ -51,6 +39,9 @@ Surface {
         list.currentIndex = 0;
         list.contentY = -list.padding;
     }
+
+    onProviderChanged: root.provider?.selected()
+    Component.onCompleted: root.provider?.selected()
 
     Binding {
         target: root.provider
