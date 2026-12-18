@@ -2,7 +2,7 @@
 
 ## Dependencies
 
-- Clipboard: wl-clipboard and cliphist
+- Clipboard: wl-clipboard and cliphist (>= 0.7)
 
 ## Licenses
 

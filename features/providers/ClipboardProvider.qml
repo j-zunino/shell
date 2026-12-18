@@ -32,22 +32,18 @@ Provider {
         const parsed = [];
         for (const line of output.split("\n")) {
             const fields = line.split("\t");
-            // Newer cliphist emits id, mime, format, preview; 0.7 only emits id, preview.
             if (fields.length < 2)
                 continue;
 
-            const withFields = fields.length >= 4;
             const id = fields[0];
-            const mime = withFields ? fields[1] : "";
-            const format = withFields ? fields[2] : "";
-            const title = (withFields ? fields.slice(3) : fields.slice(1)).join("\t").trim();
+            const title = fields.slice(1).join("\t").trim();
             if (!/^\d+$/.test(id) || !title)
                 continue;
 
             let type = "text";
-            if (format || /^\[\[ binary data /i.test(title))
+            if (/^\[\[ binary data /i.test(title))
                 type = "image";
-            else if (mime.includes("text/uri-list") || /^(https?:\/\/|file:\/\/|www\.)/i.test(title))
+            else if (/^(https?:\/\/|file:\/\/|www\.)/i.test(title))
                 type = "link";
 
             parsed.push({
@@ -85,7 +81,7 @@ Provider {
 
     Process {
         id: list
-        command: ["cliphist", "list", "-fields", "id,mime,format,preview"]
+        command: ["cliphist", "list"]
         stdout: StdioCollector {
             onStreamFinished: root.entries = root.parse(text)
         }
