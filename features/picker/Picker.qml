@@ -165,16 +165,8 @@ Surface {
                 onClicked: root.accept(modelData)
             }
 
-            // TODO: Dragging, hover, show only when needed, clips at the bottom
-            Rectangle {
-                color: Theme.opacity(Theme.border, 0.5)
-                radius: width / 2
-                width: 4
-                height: Math.max(24, list.visibleArea.heightRatio * list.height)
-                visible: list.count > 0 && list.visibleArea.heightRatio < 0.999
-                x: list.width - width - 2
-                y: Math.min(list.height - height, list.visibleArea.yPosition * list.height)
-            }
+        ScrollBar {
+            target: list
         }
 
         EmptyState {
