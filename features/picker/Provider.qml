@@ -9,6 +9,7 @@ Scope {
 
     // set by the window
     property string query: ""           // input without the prefix
+    property bool loading: false        // provider is fetching or rebuilding its results
     property var results: []            // set by the provider, synchronously: [{ id, title, key, icon?, ... }] — key must be Matcher.normalize'd; extra fields are provider-specific
 
     signal activated(var item)

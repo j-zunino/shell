@@ -14,12 +14,14 @@ Surface {
     property alias text: input.text
     property alias input: input
 
+    property var providers: []
+    property var icon: Icons.search
+
     readonly property string term: root.text.slice(root.provider?.prefix.length ?? 0).trim()
     readonly property var results: root.provider?.results ?? []
     readonly property bool hasItems: root.results.length > 0
-
-    property list<Provider> providers: []
-    readonly property var enabledProviders: Array.from(root.providers).filter(p => p.enabled) // Rebuild the enabled set only when providers change, not on every keystroke.
+    readonly property bool loading: root.provider?.loading ?? false
+    readonly property var enabledProviders: Array.from(root.providers).filter(p => p && p.enabled) // Rebuild the enabled set only when providers change, not on every keystroke.
     readonly property Provider provider: root.enabledProviders.find(p => p.prefix && root.text.startsWith(p.prefix)) ?? root.enabledProviders.find(p => !p.prefix) ?? null
 
     signal dismissed
@@ -80,7 +82,7 @@ Surface {
         Glyph {
             id: searchIcon
 
-            icon: Icons.search
+            icon: root.provider?.icon ?? root.icon
             color: Theme.border
 
             anchors.right: parent.right
@@ -90,69 +92,94 @@ Surface {
     }
 
     Separator {
-        width: parent.width
-        visible: root.hasItems || root.term !== ""
-    }
-
-    ListView {
-        id: list
-
-        property int listHeight: 400 + root.border.width + list.padding * 2
-        readonly property int padding: Theme.spacingSm
+        id: separator
 
         width: parent.width
-        height: listHeight
 
-        topMargin: list.padding
-        bottomMargin: list.padding
-        leftMargin: list.padding
-        rightMargin: list.padding
-
-        clip: true
-        reuseItems: true
-        visible: root.hasItems
-
-        highlightMoveDuration: 0
-        highlightRangeMode: ListView.ApplyRange
-        boundsBehavior: Flickable.StopAtBounds
-        preferredHighlightBegin: list.padding
-        preferredHighlightEnd: height - list.padding
-
-        // Keep the cursor inside a list that just shrank.
-        onCountChanged: list.currentIndex = Math.min(Math.max(list.currentIndex, 0), list.count - 1)
-
-        model: root.results
-        delegate: PickerItem {
-            required property var modelData
-
-            width: ListView.view.width - ListView.view.leftMargin - ListView.view.rightMargin
-            height: implicitHeight
-
-            icon: modelData.icon ?? ""
-            title: modelData.title
-            selected: ListView.isCurrentItem
-
-            onClicked: root.accept(modelData)
-        }
-
-        // TODO: Dragging, hover, show only when needed, clips at the bottom
         Rectangle {
-            color: Theme.opacity(Theme.border, 0.5)
-            radius: width / 2
-            width: 4
-            height: Math.max(24, list.visibleArea.heightRatio * list.height)
-            visible: list.visibleArea.heightRatio < 0.999
-            x: list.width - width - 2
-            y: Math.min(list.height - height, list.visibleArea.yPosition * list.height)
+            id: indicator
+
+            color: Theme.base04
+            width: 100
+            height: separator.thickness
+            visible: root.loading
+
+            anchors.verticalCenter: parent.verticalCenter
+
+            NumberAnimation on x {
+                from: -indicator.width
+                to: separator.width
+                duration: 800
+                loops: Animation.Infinite
+                running: root.loading
+            }
         }
     }
 
-    EmptyState {
-        width: parent.width
-        height: list.height
+    Item {
+        id: listArea
 
-        title: "No results"
-        description: "No matches for “" + root.term + "”"
-        visible: root.term !== "" && !root.hasItems
+        width: parent.width
+        height: list.listHeight
+
+        ListView {
+            id: list
+
+            property int listHeight: 400 + root.border.width + list.padding * 2
+            readonly property int padding: Theme.spacingSm
+
+            anchors.fill: parent
+
+            topMargin: list.padding
+            bottomMargin: list.padding
+            leftMargin: list.padding
+            rightMargin: list.padding
+
+            clip: true
+            reuseItems: true
+
+            highlightMoveDuration: 0
+            highlightRangeMode: ListView.ApplyRange
+            boundsBehavior: Flickable.StopAtBounds
+            preferredHighlightBegin: list.padding
+            preferredHighlightEnd: height - list.padding
+
+            // Keep the cursor inside a list that just shrank.
+            onCountChanged: list.currentIndex = Math.min(Math.max(list.currentIndex, 0), list.count - 1)
+
+            model: root.results
+            delegate: PickerItem {
+                required property var modelData
+
+                width: ListView.view.width - ListView.view.leftMargin - ListView.view.rightMargin
+                height: implicitHeight
+
+                icon: modelData.icon ?? ""
+                glyph: modelData.glyph ?? []
+                title: modelData.title
+                selected: ListView.isCurrentItem
+
+                onClicked: root.accept(modelData)
+            }
+
+            // TODO: Dragging, hover, show only when needed, clips at the bottom
+            Rectangle {
+                color: Theme.opacity(Theme.border, 0.5)
+                radius: width / 2
+                width: 4
+                height: Math.max(24, list.visibleArea.heightRatio * list.height)
+                visible: list.count > 0 && list.visibleArea.heightRatio < 0.999
+                x: list.width - width - 2
+                y: Math.min(list.height - height, list.visibleArea.yPosition * list.height)
+            }
+        }
+
+        EmptyState {
+            anchors.fill: parent
+
+            title: "No results"
+            description: root.provider?.emptyMessage || "No matches for “" + root.term + "”"
+            visible: !root.hasItems && (root.term !== "" || !!root.provider?.emptyMessage)
+        }
     }
 }
