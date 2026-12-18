@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 
+import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.config
@@ -27,6 +28,8 @@ Provider {
     property bool refreshed: false
     property bool watching: false
     property bool failed: false
+
+    sidepanel: Component {}
 
     function parse(output) {
         const parsed = [];

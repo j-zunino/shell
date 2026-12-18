@@ -1,3 +1,4 @@
+import QtQuick
 import Quickshell
 
 Scope {
@@ -6,6 +7,8 @@ Scope {
     property string placeholder: ""     // FIX: Cant be seen when prefix is typed
     property var icon: null             // overrides the input glyph; null keeps the default
     property string emptyMessage: ""    // custom empty-state description, shown even for an empty term
+    property real sidepanelWidth: 0.65  // sidepanel width as a fraction of the picker width
+    property Component sidepanel: null  // content shown inside the picker's Sidepanel; null = no sidepanel
 
     // set by the window
     property string query: ""           // input without the prefix
