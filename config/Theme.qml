@@ -41,6 +41,7 @@ Singleton {
     readonly property int spacing4Xl: 64
 
     readonly property string font: "Inter"
+    readonly property string fontMath: "New Computer Modern Math"
 
     readonly property int fontSizeBase: 14
     readonly property int fontSizeXs: Math.round(fontSizeBase * 0.75)   // 11

@@ -21,6 +21,7 @@ Surface {
     readonly property var results: root.provider?.results ?? []
     readonly property bool hasItems: root.results.length > 0
     readonly property bool loading: root.provider?.loading ?? false
+    readonly property bool emptyVisible: !root.loading && !root.hasItems && (root.term !== "" || !!root.provider?.emptyMessage)
     readonly property var enabledProviders: Array.from(root.providers).filter(p => p && p.enabled) // Rebuild the enabled set only when providers change, not on every keystroke.
     readonly property Provider provider: root.enabledProviders.find(p => p.prefix && root.text.startsWith(p.prefix)) ?? root.enabledProviders.find(p => !p.prefix) ?? null
     readonly property bool showSidepanel: !!root.provider?.sidepanel
@@ -144,6 +145,7 @@ Surface {
 
                 width: contentArea.width - root.sidepanelWidth
                 height: contentArea.height
+                visible: width > 0
 
                 ListView {
                     id: list
@@ -191,29 +193,32 @@ Surface {
                 ScrollBar {
                     target: list
                 }
-
-                EmptyState {
-                    anchors.fill: parent
-
-                    title: "No results"
-                    description: root.provider?.emptyMessage || "No matches for “" + root.term + "”"
-                    visible: !root.loading && !root.hasItems && (root.term !== "" || !!root.provider?.emptyMessage)
-                }
             }
 
             Sidepanel {
                 id: sidepanel
 
-                visible: root.showSidepanel
+                visible: root.showSidepanel && !(root.emptyVisible && root.sidepanelWidth >= contentArea.width)
                 width: root.sidepanelWidth
                 height: contentArea.height
 
                 Loader {
                     anchors.fill: parent
-                    active: root.showSidepanel
+                    active: sidepanel.visible
                     sourceComponent: root.provider?.sidepanel
                 }
             }
+        }
+
+        EmptyState {
+            title: "No results"
+            description: root.provider?.emptyMessage || "No matches for “" + root.term + "”"
+            visible: root.emptyVisible
+
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            width: listArea.width > 0 ? listArea.width : parent.width
         }
     }
 }
