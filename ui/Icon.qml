@@ -29,7 +29,7 @@ Item {
         mipmap: false
         asynchronous: true
         fillMode: Image.PreserveAspectFit
-        source: !root.name ? "" : root.name.startsWith("/") ? "file://" + root.name : IconCache.path(root.name)
+        source: Cache.iconUrl(root.name)
     }
 
     Loader {
