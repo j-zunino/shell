@@ -58,4 +58,28 @@ Singleton {
             d: "M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3"
         }
     ]
+
+    readonly property var arrowRight: [
+        {
+            d: "M5 12l14 0"
+        },
+        {
+            d: "M15 16l4 -4"
+        },
+        {
+            d: "M15 8l4 4"
+        }
+    ]
+
+    readonly property var calc: [
+        {
+            d: "M19 5h-7l-4 14l-3 -6h-2"
+        },
+        {
+            d: "M14 13l6 6"
+        },
+        {
+            d: "M14 19l6 -6"
+        }
+    ]
 }
