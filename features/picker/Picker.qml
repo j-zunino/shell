@@ -9,7 +9,7 @@ Surface {
 
     padding: 0
     spacing: 0
-    implicitWidth: 600
+    implicitWidth: 800
 
     property alias text: input.text
     property alias input: input
@@ -23,6 +23,9 @@ Surface {
     readonly property bool loading: root.provider?.loading ?? false
     readonly property var enabledProviders: Array.from(root.providers).filter(p => p && p.enabled) // Rebuild the enabled set only when providers change, not on every keystroke.
     readonly property Provider provider: root.enabledProviders.find(p => p.prefix && root.text.startsWith(p.prefix)) ?? root.enabledProviders.find(p => !p.prefix) ?? null
+    readonly property bool showSidepanel: !!root.provider?.sidepanel
+    readonly property int sidepanelWidth: root.showSidepanel ? Math.round(contentArea.width * Math.max(0, Math.min(1, root.provider.sidepanelWidth))) : 0
+    readonly property var currentItem: root.results[list.currentIndex] ?? null
 
     signal dismissed
 
@@ -47,6 +50,13 @@ Surface {
         target: root.provider
         property: "query"
         value: root.term
+    }
+
+    Binding {
+        target: root.provider
+        property: "currentItem"
+        value: root.currentItem
+        when: root.provider !== null
     }
 
     Item {
@@ -120,64 +130,90 @@ Surface {
     }
 
     Item {
-        id: listArea
+        id: contentArea
 
         width: parent.width
         height: list.listHeight
 
-        ListView {
-            id: list
-
-            property int listHeight: 400 + root.border.width + list.padding * 2
-            readonly property int padding: Theme.spacingSm
-
+        Row {
             anchors.fill: parent
+            spacing: 0
 
-            topMargin: list.padding
-            bottomMargin: list.padding
-            leftMargin: list.padding
-            rightMargin: list.padding
+            Item {
+                id: listArea
 
-            clip: true
-            reuseItems: true
+                width: contentArea.width - root.sidepanelWidth
+                height: contentArea.height
 
-            highlightMoveDuration: 0
-            highlightRangeMode: ListView.ApplyRange
-            boundsBehavior: Flickable.StopAtBounds
-            preferredHighlightBegin: list.padding
-            preferredHighlightEnd: height - list.padding
+                ListView {
+                    id: list
 
-            // Keep the cursor inside a list that just shrank.
-            onCountChanged: list.currentIndex = Math.min(Math.max(list.currentIndex, 0), list.count - 1)
+                    property int listHeight: 400 + root.border.width + list.padding * 2
+                    readonly property int padding: Theme.spacingSm
 
-            model: root.results
-            delegate: PickerItem {
-                required property var modelData
-                required property int index
+                    anchors.fill: parent
 
-                width: ListView.view.width - ListView.view.leftMargin - ListView.view.rightMargin
-                height: implicitHeight
+                    topMargin: list.padding
+                    bottomMargin: list.padding
+                    leftMargin: list.padding
+                    rightMargin: list.padding
 
-                icon: modelData.icon ?? ""
-                glyph: modelData.glyph ?? []
-                title: modelData.title
-                selected: ListView.isCurrentItem
+                    clip: true
+                    reuseItems: true
 
-                onClicked: list.currentIndex = index
-                onActivated: root.accept(modelData)
+                    highlightMoveDuration: 0
+                    highlightRangeMode: ListView.ApplyRange
+                    boundsBehavior: Flickable.StopAtBounds
+                    preferredHighlightBegin: list.padding
+                    preferredHighlightEnd: height - list.padding
+
+                    // Keep the cursor inside a list that just shrank.
+                    onCountChanged: list.currentIndex = Math.min(Math.max(list.currentIndex, 0), list.count - 1)
+
+                    model: root.results
+                    delegate: PickerItem {
+                        required property var modelData
+                        required property int index
+
+                        width: ListView.view.width - ListView.view.leftMargin - ListView.view.rightMargin
+                        height: implicitHeight
+
+                        icon: modelData.icon ?? ""
+                        glyph: modelData.glyph ?? []
+                        title: modelData.title
+                        selected: ListView.isCurrentItem
+
+                        onClicked: list.currentIndex = index
+                        onActivated: root.accept(modelData)
+                    }
+                }
+
+                ScrollBar {
+                    target: list
+                }
+
+                EmptyState {
+                    anchors.fill: parent
+
+                    title: "No results"
+                    description: root.provider?.emptyMessage || "No matches for “" + root.term + "”"
+                    visible: !root.loading && !root.hasItems && (root.term !== "" || !!root.provider?.emptyMessage)
+                }
             }
-        }
 
-        ScrollBar {
-            target: list
-        }
+            Sidepanel {
+                id: sidepanel
 
-        EmptyState {
-            anchors.fill: parent
+                visible: root.showSidepanel
+                width: root.sidepanelWidth
+                height: contentArea.height
 
-            title: "No results"
-            description: root.provider?.emptyMessage || "No matches for “" + root.term + "”"
-            visible: !root.loading && !root.hasItems && (root.term !== "" || !!root.provider?.emptyMessage)
+                Loader {
+                    anchors.fill: parent
+                    active: root.showSidepanel
+                    sourceComponent: root.provider?.sidepanel
+                }
+            }
         }
     }
 }

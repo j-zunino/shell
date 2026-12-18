@@ -10,11 +10,13 @@ Rectangle {
     radius: width / 2
     color: Theme.opacity(Theme.border, 0.5)
 
-    height: Math.max(24, target.visibleArea.heightRatio * target.height)
+    readonly property real contentRatio: target.contentHeight > 0 ? Math.min(1, target.height / target.contentHeight) : 1
+
+    height: Math.max(24, contentRatio * target.height)
     x: parent.width - width - 2
     y: Math.min(target.height - height, target.visibleArea.yPosition * target.height)
 
-    visible: target.visibleArea.heightRatio < 0.999 && hideTimer.running
+    visible: contentRatio < 0.999 && hideTimer.running
 
     Connections {
         target: root.target
