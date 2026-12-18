@@ -10,27 +10,32 @@ Provider {
 
     prefix: "!"
     icon: Icons.clip
-    // placeholder: "Search clipboard…"
-    loading: watcherProcess.running || listProcess.running
+    loading: watcher.running || list.running
+    results: root.watching ? Matcher.filter(root.entries, root.query, root.limit) : []
+    emptyMessage: {
+        if (!root.refreshed || root.loading)
+            return "";
+        if (!root.watching)
+            return "wl-paste --watch is not running";
+        if (root.failed)
+            return "cliphist failed to list history";
+        return root.entries.length ? "" : "Clipboard history is empty";
+    }
 
-    property int limit: 50
+    property int limit: 50              // displayed results only; search covers all history
     property var entries: []
-    property var parsedEntries: []
-    property bool watcherRunning: false
-    property bool watcherChecked: false
-    property bool listLoaded: false
-    property bool listFailed: false
+    property bool refreshed: false
+    property bool watching: false
+    property bool failed: false
 
     function parse(output) {
         const parsed = [];
         for (const line of output.split("\n")) {
-            if (parsed.length >= root.limit)
-                break;
             const fields = line.split("\t");
+            // Newer cliphist emits id, mime, format, preview; 0.7 only emits id, preview.
             if (fields.length < 2)
                 continue;
 
-            // Newer cliphist emits id, mime, format, preview; 0.7.0 emits id, preview.
             const withFields = fields.length >= 4;
             const id = fields[0];
             const mime = withFields ? fields[1] : "";
@@ -49,80 +54,45 @@ Provider {
                 id: id,
                 title: title,
                 key: Matcher.normalize(title),
-                type: type,
-                glyph: Icons[type] ?? []
+                glyph: Icons[type]
             });
         }
         return parsed;
     }
 
     function refresh() {
-        if (watcherProcess.running || listProcess.running)
+        if (root.loading)
             return;
-        root.watcherChecked = false;
-        root.listLoaded = false;
-        root.listFailed = false;
-        root.parsedEntries = [];
-        watcherProcess.running = true;
-        listProcess.running = true;
+        root.refreshed = true;
+        watcher.running = true;
+        list.running = true;
     }
 
-    function settle() {
-        if (!root.watcherChecked || !root.listLoaded)
-            return;
-        if (!root.watcherRunning) {
-            root.entries = [];
-            root.emptyMessage = "wl-paste --watch is not running";
-            return;
-        }
-        if (root.listFailed || !root.parsedEntries.length) {
-            root.entries = [];
-            root.emptyMessage = "Clipboard history is empty";
-            return;
-        }
-        root.entries = root.parsedEntries;
-        root.emptyMessage = "";
-    }
-
-    Process {
-        id: watcherProcess
-        command: ["sh", "-c", "pgrep -x wl-paste >/dev/null"]
-
-        onExited: code => {
-            root.watcherRunning = code === 0;
-            root.watcherChecked = true;
-            root.settle();
-        }
-    }
-
-    Process {
-        id: listProcess
-        command: ["sh", "-c", "cliphist list -fields id,mime,format,preview"]
-
-        stdout: StdioCollector {
-            id: output
-
-            onStreamFinished: {
-                root.parsedEntries = root.parse(output.text);
-                root.listLoaded = true;
-                root.settle();
-            }
-        }
-
-        onExited: code => {
-            if (code === 0 || root.listLoaded)
-                return;
-            root.listFailed = true;
-            root.listLoaded = true;
-            root.settle();
-        }
-    }
-
-    results: Matcher.filter(root.entries, root.query, root.limit)
+    onActiveChanged: if (active)
+        refresh()
 
     onActivated: item => {
         if (!item?.id)
             return;
         Quickshell.execDetached(["sh", "-c", "cliphist decode \"$1\" | wl-copy", "sh", item.id]);
+    }
+
+    Process {
+        id: watcher
+        command: ["pgrep", "-x", "wl-paste"]
+        onExited: code => root.watching = code === 0
+    }
+
+    Process {
+        id: list
+        command: ["cliphist", "list", "-fields", "id,mime,format,preview"]
+        stdout: StdioCollector {
+            onStreamFinished: root.entries = root.parse(text)
+        }
+        onExited: code => {
+            root.failed = code !== 0;
+            if (root.failed)
+                root.entries = [];
+        }
     }
 }
