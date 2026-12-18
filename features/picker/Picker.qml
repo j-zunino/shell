@@ -25,6 +25,7 @@ Surface {
     readonly property Provider provider: root.enabledProviders.find(p => p.prefix && root.text.startsWith(p.prefix)) ?? root.enabledProviders.find(p => !p.prefix) ?? null
     readonly property bool showSidepanel: !!root.provider?.sidepanel
     readonly property int sidepanelWidth: root.showSidepanel ? Math.round(contentArea.width * Math.max(0, Math.min(1, root.provider.sidepanelWidth))) : 0
+    readonly property var currentItem: root.results[list.currentIndex] ?? null
 
     signal dismissed
 
@@ -49,6 +50,13 @@ Surface {
         target: root.provider
         property: "query"
         value: root.term
+    }
+
+    Binding {
+        target: root.provider
+        property: "currentItem"
+        value: root.currentItem
+        when: root.provider !== null
     }
 
     Item {
