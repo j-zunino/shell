@@ -41,12 +41,18 @@ Provider {
 
     property string previewText: ""
     property string decodingId: ""
+    property int previewLimit: 50000 // characters sent to the sidepanel; clipboard text can be much larger
+    property int decodeEpoch: 0
 
     onCurrentItemChanged: updatePreview()
 
     function previewId() {
         const item = root.currentItem;
         return item && (item.kind === "text" || item.kind === "link") ? item.id : "";
+    }
+
+    function displayPreview(text) {
+        root.previewText = text.length > root.previewLimit ? text.slice(0, root.previewLimit) : text;
     }
 
     function ensureDecode(id) {
@@ -64,7 +70,7 @@ Provider {
 
         const cached = Cache.getText("clipboard", id);
         if (cached !== undefined) {
-            previewText = cached;
+            root.displayPreview(cached);
             return;
         }
 
@@ -75,6 +81,11 @@ Provider {
     function startDecode(id) {
         decodingId = id;
         decode.targetId = id;
+        decode.epoch = decodeEpoch;
+        decode.output = "";
+        decode.streamDone = false;
+        decode.exited = false;
+        decode.exitCode = 0;
         decode.command = ["cliphist", "decode", id];
         decode.running = true;
     }
@@ -86,7 +97,7 @@ Provider {
 
         const cached = Cache.getText("clipboard", requested);
         if (cached !== undefined) {
-            previewText = cached;
+            root.displayPreview(cached);
             return;
         }
 
@@ -96,14 +107,35 @@ Provider {
         });
     }
 
+    // Waits for both the collector and the exit code so a non-zero exit cannot cache partial output.
+    function completeDecode() {
+        if (!root.decodingId || root.decodingId !== decode.targetId)
+            return;
+        if (!decode.exited || !decode.streamDone)
+            return;
+
+        if (decode.exitCode === 0)
+            root.finishDecode(decode.targetId, decode.output);
+        else
+            root.failDecode(decode.targetId);
+    }
+
     function finishDecode(id, text) {
         if (root.decodingId !== id)
             return;
         root.decodingId = "";
+
+        // The history was reset while this decode was running; the id may now mean another entry.
+        if (decode.epoch !== root.decodeEpoch) {
+            Cache.releaseText("clipboard", id);
+            root.continuePreview(id);
+            return;
+        }
+
         Cache.putText("clipboard", id, text);
 
         if (previewId() === id)
-            previewText = text;
+            root.displayPreview(text);
         else
             root.continuePreview(id);
     }
@@ -114,6 +146,28 @@ Provider {
         root.decodingId = "";
         Cache.releaseText("clipboard", id);
         root.continuePreview(id);
+    }
+
+    function maxEntryId(entries) {
+        let max = 0;
+        for (const entry of entries) {
+            const id = Number(entry.id);
+            if (id > max)
+                max = id;
+        }
+        return max;
+    }
+
+    // cliphist ids are monotonic; an empty list or a lower maximum means the history was reset.
+    function historyReset(previous, next) {
+        if (next.length === 0)
+            return previous.length > 0;
+        return previous.length > 0 && root.maxEntryId(next) < root.maxEntryId(previous);
+    }
+
+    function resetClipboardCache() {
+        root.decodeEpoch++;
+        Cache.clear("clipboard");
     }
 
     function parse(output) {
@@ -171,7 +225,12 @@ Provider {
         id: list
         command: ["cliphist", "list"]
         stdout: StdioCollector {
-            onStreamFinished: root.entries = root.parse(text)
+            onStreamFinished: {
+                const next = root.parse(text);
+                if (root.historyReset(root.entries, next))
+                    root.resetClipboardCache();
+                root.entries = next;
+            }
         }
         onExited: code => {
             root.failed = code !== 0;
@@ -183,12 +242,28 @@ Provider {
     Process {
         id: decode
         property string targetId: ""
+        property string output: ""
+        property bool streamDone: false
+        property bool exited: false
+        property int exitCode: 0
+        property int epoch: 0
+
         stdout: StdioCollector {
             waitForEnd: true
-            onStreamFinished: root.finishDecode(decode.targetId, text)
+            onStreamFinished: {
+                decode.output = text;
+                decode.streamDone = true;
+                root.completeDecode();
+            }
         }
-        onExited: code => {
-            if (code !== 0)
+        onExited: (code, status) => {
+            decode.exited = true;
+            decode.exitCode = code;
+            root.completeDecode();
+        }
+        onRunningChanged: {
+            // A failed start never emits exited; release the claim so the preview can recover.
+            if (!running && !decode.exited && !decode.streamDone)
                 root.failDecode(decode.targetId);
         }
     }

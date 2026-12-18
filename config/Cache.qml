@@ -133,13 +133,12 @@ Singleton {
         return dot > 0 ? file.slice(0, dot) : file;
     }
 
-    // Creates the cache directory for the namespace; callers should write to a temp file and rename.
+    // Pure path builder. Callers create the directory, write a temp file in it and rename over
+    // this path before calling commitImage.
     function imagePath(namespace, key, ext) {
         const directory = root.namespaceDir(namespace);
         const suffix = String(ext || "png").replace(/[^A-Za-z0-9]/g, "") || "png";
-        const path = directory + "/" + root.imageBase(namespace, key) + "." + suffix;
-        Quickshell.execDetached(["mkdir", "-p", directory]);
-        return path;
+        return directory + "/" + root.imageBase(namespace, key) + "." + suffix;
     }
 
     function claimImage(namespace, key) {
@@ -238,6 +237,8 @@ Singleton {
             if (fields.length < 3)
                 continue;
             const path = fields[0];
+            if (root.imageFiles[path] !== undefined)
+                continue;
             const name = path.slice(path.lastIndexOf("/") + 1);
             if (name.startsWith(".") || name.endsWith(".tmp"))
                 continue;
