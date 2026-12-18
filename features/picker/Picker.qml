@@ -153,6 +153,7 @@ Surface {
             model: root.results
             delegate: PickerItem {
                 required property var modelData
+                required property int index
 
                 width: ListView.view.width - ListView.view.leftMargin - ListView.view.rightMargin
                 height: implicitHeight
@@ -162,8 +163,10 @@ Surface {
                 title: modelData.title
                 selected: ListView.isCurrentItem
 
-                onClicked: root.accept(modelData)
+                onClicked: list.currentIndex = index
+                onActivated: root.accept(modelData)
             }
+        }
 
         ScrollBar {
             target: list

@@ -12,6 +12,7 @@ Rectangle {
     readonly property int padding: Theme.spacingSm
 
     signal clicked
+    signal activated
 
     radius: Theme.radius
     color: root.selected || hover.hovered ? Theme.selectedFill : "transparent"
@@ -22,8 +23,11 @@ Rectangle {
         id: hover
     }
 
-    TapHandler {
-        onTapped: root.clicked()
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.LeftButton
+        onClicked: root.clicked()
+        onDoubleClicked: root.activated()
     }
 
     Item {
