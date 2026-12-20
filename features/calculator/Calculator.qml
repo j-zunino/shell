@@ -78,18 +78,32 @@ Singleton {
         proc.running = true;
     }
 
-    // qalc prints "formatted input = result", or "input ≈ result" without an exact form.
+    // qalc prints "formatted input = result", "input ≈ result" without an exact form, or the
+    // formatted input on its own line followed by the solved result (relations, equations).
     function parse(output) {
-        const lines = String(output).split("\n").filter(line => line.trim() && !/^\s*warning:/i.test(line));
-        const text = lines.join(" ").trim();
-        if (!text || /error:/i.test(text))
+        const lines = String(output)
+            .split("\n")
+            .map(line => line.trim())
+            .filter(line => line && !/^warning:/i.test(line));
+        if (!lines.length || lines.some(line => /^error:/i.test(line)))
             return null;
-        const match = text.match(/^(.*?)\s*(?:=|≈|approx\.)\s*(.+)$/);
-        if (!match)
-            return null;
+
+        if (lines.length > 1)
+            return {
+                formatted: lines[0],
+                result: lines.slice(1).join(" ")
+            };
+
+        const match = lines[0].match(/^(.*?)\s*(?:=|≈|approx\.)\s*(.+)$/);
+        if (match)
+            return {
+                formatted: match[1].trim(),
+                result: match[2].trim()
+            };
+
         return {
-            formatted: match[1].trim(),
-            result: match[2].trim()
+            formatted: "",
+            result: lines[0]
         };
     }
 
