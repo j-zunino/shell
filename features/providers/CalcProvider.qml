@@ -26,7 +26,7 @@ Provider {
             title: Calculator.result,
             key: Matcher.normalize(Calculator.result),
             glyph: Icons.calc,
-            expression: Calculator.expression,
+            expression: Calculator.formatted || Calculator.expression,
             value: root.clipboardValue(Calculator.result),
             delegate: resultItem
         }

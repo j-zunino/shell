@@ -9,6 +9,7 @@ Singleton {
     id: root
 
     property string expression: ""
+    property string formatted: ""
     property string result: ""
     property bool failed: false
     property int requestId: 0
@@ -17,6 +18,7 @@ Singleton {
     function evaluate(expr) {
         const value = String(expr ?? "");
         root.expression = value;
+        root.formatted = "";
         root.result = "";
         root.failed = false;
         root.requestId += 1;
@@ -30,7 +32,7 @@ Singleton {
         const cached = Cache.getText("calc", value);
         if (cached !== undefined) {
             root.cancel();
-            root.result = cached;
+            root.apply(value, cached);
             return;
         }
 
@@ -51,8 +53,7 @@ Singleton {
 
         const cached = Cache.getText("calc", expr);
         if (cached !== undefined) {
-            root.result = cached;
-            root.failed = false;
+            root.apply(expr, cached);
             return;
         }
 
@@ -73,8 +74,39 @@ Singleton {
         proc.exited = false;
         proc.exitCode = 0;
         proc.retry = false;
-        proc.command = ["qalc", "-t", "-s", "fractions dual", "--", expr];
+        proc.command = ["qalc", "-s", "mulsign 1; fractions dual", "--", expr];
         proc.running = true;
+    }
+
+    // qalc prints "formatted input = result", or "input ≈ result" without an exact form.
+    function parse(output) {
+        const lines = String(output).split("\n").filter(line => line.trim() && !/^\s*warning:/i.test(line));
+        const text = lines.join(" ").trim();
+        if (!text || /error:/i.test(text))
+            return null;
+        const match = text.match(/^(.*?)\s*(?:=|≈|approx\.)\s*(.+)$/);
+        if (!match)
+            return null;
+        return {
+            formatted: match[1].trim(),
+            result: match[2].trim()
+        };
+    }
+
+    function apply(expr, output) {
+        const parsed = root.parse(output);
+        const input = String(expr);
+        if (!parsed || !parsed.result || parsed.result.replace(/\s+/g, "") === input.replace(/\s+/g, "")) {
+            root.formatted = "";
+            root.result = "";
+            root.failed = true;
+            return false;
+        }
+
+        root.formatted = parsed.formatted || input;
+        root.result = parsed.result;
+        root.failed = false;
+        return true;
     }
 
     function settle() {
@@ -91,17 +123,15 @@ Singleton {
         if (proc.runId !== root.requestId)
             return;
 
-        const output = proc.output.trim();
-        const compact = output.replace(/\s+/g, "");
-        if (proc.exitCode !== 0 || !output || compact === proc.expr.replace(/\s+/g, "") || /(?:^|\n)\s*error:/i.test(output)) {
+        if (proc.exitCode !== 0) {
+            root.formatted = "";
             root.result = "";
             root.failed = true;
             return;
         }
 
-        root.result = output;
-        root.failed = false;
-        Cache.putText("calc", proc.expr, output);
+        if (root.apply(proc.expr, proc.output))
+            Cache.putText("calc", proc.expr, proc.output);
     }
 
     Timer {
@@ -140,6 +170,7 @@ Singleton {
         onRunningChanged: {
             // A failed start never emits exited; treat it as a failed evaluation.
             if (!running && !proc.exited && !proc.streamDone && !proc.retry && proc.runId === root.requestId) {
+                root.formatted = "";
                 root.result = "";
                 root.failed = true;
             }
