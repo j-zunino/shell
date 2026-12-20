@@ -2,36 +2,40 @@ import QtQuick
 import qs.config
 import qs.ui
 
-Item {
+PickerEntry {
     id: root
 
     property string value: ""
     property string result: ""
 
+    readonly property int verticalPadding: Theme.spacing4Xl
+
+    implicitHeight: Math.max(valueText.implicitHeight, resultText.implicitHeight) + root.verticalPadding * 2
+
     Row {
         id: row
 
         anchors.fill: parent
-        anchors.margins: Theme.spacingLg
-        spacing: Theme.spacingLg
+        anchors.topMargin: root.verticalPadding
+        anchors.bottomMargin: root.verticalPadding
+        anchors.leftMargin: root.padding
+        anchors.rightMargin: root.padding
+        spacing: root.padding
 
-        Item {
+        Text {
+            id: valueText
+
             width: (row.width - middle.width - row.spacing * 2) / 2
             height: row.height
-
-            Text {
-                text: root.value
-                textFormat: Text.PlainText
-                wrapMode: Text.Wrap
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
-                color: Theme.muted
-                font.pixelSize: Theme.fontSize2xl
-                font.family: Theme.fontMath
-
-                anchors.centerIn: parent
-                width: parent.width
-            }
+            text: root.value
+            textFormat: Text.PlainText
+            wrapMode: Text.NoWrap
+            elide: Text.ElideRight
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            color: Theme.fg
+            font.pixelSize: Theme.fontSize2xl
+            font.family: Theme.fontMath
         }
 
         Item {
@@ -49,7 +53,7 @@ Item {
             }
 
             Rectangle {
-                color: Theme.bg
+                color: root.highlighted ? Theme.selectedFill : Theme.bg
 
                 width: glyph.width
                 height: glyph.height
@@ -66,23 +70,20 @@ Item {
             }
         }
 
-        Item {
+        Text {
+            id: resultText
+
             width: (row.width - middle.width - row.spacing * 2) / 2
             height: row.height
-
-            Text {
-                text: root.result
-                textFormat: Text.PlainText
-                wrapMode: Text.Wrap
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
-                color: Theme.fg
-                font.pixelSize: Theme.fontSize2xl
-                font.family: Theme.fontMath
-
-                anchors.centerIn: parent
-                width: parent.width
-            }
+            text: root.result
+            textFormat: Text.PlainText
+            wrapMode: Text.NoWrap
+            elide: Text.ElideRight
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            color: Theme.fg
+            font.pixelSize: Theme.fontSize2xl
+            font.family: Theme.fontMath
         }
     }
 }

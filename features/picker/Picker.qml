@@ -173,20 +173,44 @@ Surface {
                     onCountChanged: list.currentIndex = Math.min(Math.max(list.currentIndex, 0), list.count - 1)
 
                     model: root.results
-                    delegate: PickerItem {
+                    delegate: Loader {
+                        id: entry
+
                         required property var modelData
                         required property int index
 
+                        readonly property bool selected: ListView.isCurrentItem
+
                         width: ListView.view.width - ListView.view.leftMargin - ListView.view.rightMargin
-                        height: implicitHeight
+                        height: item ? item.implicitHeight : 0
 
-                        icon: modelData.icon ?? ""
-                        glyph: modelData.glyph ?? []
-                        title: modelData.title
-                        selected: ListView.isCurrentItem
+                        sourceComponent: entry.modelData.delegate ?? defaultItem
 
-                        onClicked: list.currentIndex = index
-                        onActivated: root.accept(modelData)
+                        Binding {
+                            target: entry.item
+                            property: "modelData"
+                            value: entry.modelData
+                            when: entry.item !== null
+                        }
+
+                        Binding {
+                            target: entry.item
+                            property: "selected"
+                            value: entry.selected
+                            when: entry.item !== null
+                        }
+
+                        Connections {
+                            target: entry.item
+
+                            function onClicked() {
+                                list.currentIndex = entry.index;
+                            }
+
+                            function onActivated() {
+                                root.accept(entry.modelData);
+                            }
+                        }
                     }
                 }
 
@@ -219,6 +243,16 @@ Surface {
             anchors.bottom: parent.bottom
             anchors.left: parent.left
             width: listArea.width > 0 ? listArea.width : parent.width
+        }
+    }
+
+    Component {
+        id: defaultItem
+
+        PickerItem {
+            icon: modelData.icon ?? ""
+            glyph: modelData.glyph ?? []
+            title: modelData.title ?? ""
         }
     }
 }

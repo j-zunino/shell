@@ -14,7 +14,7 @@ Scope {
     property string query: ""           // input without the prefix
     property var currentItem: null      // highlighted result, set by the picker
     property bool loading: false        // provider is fetching or rebuilding its results
-    property var results: []            // set by the provider, synchronously: [{ id, title, key, icon?, ... }] — key must be Matcher.normalize'd; extra fields are provider-specific
+    property var results: []            // set by the provider, synchronously: [{ id, title, key, icon?, delegate?, ... }] — key must be Matcher.normalize'd; delegate is an optional Component following PickerEntry's interface; extra fields are provider-specific
 
     signal selected                    // emitted by the picker when this provider becomes selected
     signal activated(var item)

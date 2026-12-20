@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import qs.config
 import qs.features.calculator
 import qs.features.picker
@@ -7,9 +8,21 @@ import qs.features.picker
 Provider {
     id: root
 
+    property string copyError: ""
+
+    // Copy the exact value, dropping any approximation suffix (or leading marker).
     function clipboardValue(text) {
-        const value = String(text);
-        return value.replace(/^\s*(?:≈|approx\.)\s*/, "") || value;
+        const value = String(text).trim();
+        const parts = value.split(/\s*(?:≈|approx\.)\s*/);
+        return parts[0] || parts[1] || value;
+    }
+
+    function copy(text) {
+        if (!text)
+            return;
+        root.copyError = "";
+        copyProc.command = ["wl-copy", "--", text];
+        copyProc.running = true;
     }
 
     prefix: "="
@@ -23,7 +36,9 @@ Provider {
             title: Calculator.result,
             key: Matcher.normalize(Calculator.result),
             glyph: Icons.calc,
-            value: root.clipboardValue(Calculator.result)
+            expression: Calculator.expression,
+            value: root.clipboardValue(Calculator.result),
+            delegate: resultItem
         }
     ] : []
 
@@ -37,16 +52,28 @@ Provider {
 
     onQueryChanged: Calculator.evaluate(root.query)
     onSelected: Calculator.evaluate(root.query)
-    onActivated: item => Quickshell.execDetached(["wl-copy", "--", item.value])
+    onActivated: item => root.copy(item.value)
 
-    // TODO: Instead allow to override ListView or the ListView item
-    sidepanel: Component {
-        PickerResult {
-            value: Calculator.expression
-            result: Calculator.result
-            anchors.fill: parent
+    Process {
+        id: copyProc
+
+        stderr: StdioCollector {
+            waitForEnd: true
+            onStreamFinished: root.copyError = text.trim()
+        }
+
+        onExited: code => {
+            if (code !== 0)
+                console.warn("CalcProvider: wl-copy failed with exit code", code, root.copyError);
         }
     }
 
-    sidepanelWidth: 1.0
+    Component {
+        id: resultItem
+
+        PickerResult {
+            value: modelData.expression ?? ""
+            result: modelData.title ?? ""
+        }
+    }
 }
