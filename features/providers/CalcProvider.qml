@@ -1,28 +1,18 @@
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import qs.config
 import qs.features.calculator
+import qs.features.clipboard
 import qs.features.picker
 
 Provider {
     id: root
-
-    property string copyError: ""
 
     // Copy the exact value, dropping any approximation suffix (or leading marker).
     function clipboardValue(text) {
         const value = String(text).trim();
         const parts = value.split(/\s*(?:≈|approx\.)\s*/);
         return parts[0] || parts[1] || value;
-    }
-
-    function copy(text) {
-        if (!text)
-            return;
-        root.copyError = "";
-        copyProc.command = ["wl-copy", "--", text];
-        copyProc.running = true;
     }
 
     prefix: "="
@@ -52,21 +42,7 @@ Provider {
 
     onQueryChanged: Calculator.evaluate(root.query)
     onSelected: Calculator.evaluate(root.query)
-    onActivated: item => root.copy(item.value)
-
-    Process {
-        id: copyProc
-
-        stderr: StdioCollector {
-            waitForEnd: true
-            onStreamFinished: root.copyError = text.trim()
-        }
-
-        onExited: code => {
-            if (code !== 0)
-                console.warn("CalcProvider: wl-copy failed with exit code", code, root.copyError);
-        }
-    }
+    onActivated: item => Clipboard.copy(item.value)
 
     Component {
         id: resultItem

@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import Quickshell
 import qs.config
 import qs.features.clipboard
 import qs.features.picker
@@ -41,7 +40,7 @@ Provider {
     }
 
     onSelected: history.refresh()
-    onActivated: item => history.copy(item?.id)
+    onActivated: item => Clipboard.copyEntry(item?.id)
 
     ClipboardHistory {
         id: history

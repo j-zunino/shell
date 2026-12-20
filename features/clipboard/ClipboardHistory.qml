@@ -33,12 +33,6 @@ Scope {
         list.running = true;
     }
 
-    function copy(id) {
-        if (!id)
-            return;
-        Quickshell.execDetached(["sh", "-c", "cliphist decode \"$1\" | wl-copy", "sh", id]);
-    }
-
     function displayPreview(text) {
         root.previewText = text.length > root.previewLimit ? text.slice(0, root.previewLimit) : text;
     }
