@@ -150,8 +150,8 @@ Surface {
                 ListView {
                     id: list
 
-                    property int listHeight: 400 + root.border.width + list.padding * 2
                     readonly property int padding: Theme.spacingSm
+                    property int listHeight: 400 + list.padding * 2
 
                     anchors.fill: parent
 
@@ -166,8 +166,8 @@ Surface {
                     highlightMoveDuration: 0
                     highlightRangeMode: ListView.ApplyRange
                     boundsBehavior: Flickable.StopAtBounds
-                    preferredHighlightBegin: list.padding
-                    preferredHighlightEnd: height - list.padding
+                    preferredHighlightBegin: list.topMargin
+                    preferredHighlightEnd: height - list.bottomMargin - 1
 
                     // Keep the cursor inside a list that just shrank.
                     onCountChanged: list.currentIndex = Math.min(Math.max(list.currentIndex, 0), list.count - 1)
