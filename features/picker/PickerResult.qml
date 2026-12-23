@@ -12,6 +12,19 @@ PickerEntry {
 
     implicitHeight: Math.max(valueText.implicitHeight, resultText.implicitHeight) + root.verticalPadding * 2
 
+    component MathText: Text {
+        width: (row.width - middle.width - row.spacing * 2) / 2
+        height: row.height
+        textFormat: Text.PlainText
+        wrapMode: Text.NoWrap
+        elide: Text.ElideRight
+        horizontalAlignment: Text.AlignHCenter
+        verticalAlignment: Text.AlignVCenter
+        color: Theme.fg
+        font.pixelSize: Theme.fontSize2xl
+        font.family: Theme.fontMath
+    }
+
     Row {
         id: row
 
@@ -20,20 +33,10 @@ PickerEntry {
         anchors.rightMargin: root.padding
         spacing: root.padding
 
-        Text {
+        MathText {
             id: valueText
 
-            width: (row.width - middle.width - row.spacing * 2) / 2
-            height: row.height
             text: root.value
-            textFormat: Text.PlainText
-            wrapMode: Text.NoWrap
-            elide: Text.ElideRight
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-            color: Theme.fg
-            font.pixelSize: Theme.fontSize2xl
-            font.family: Theme.fontMath
         }
 
         Item {
@@ -68,20 +71,10 @@ PickerEntry {
             }
         }
 
-        Text {
+        MathText {
             id: resultText
 
-            width: (row.width - middle.width - row.spacing * 2) / 2
-            height: row.height
             text: root.result
-            textFormat: Text.PlainText
-            wrapMode: Text.NoWrap
-            elide: Text.ElideRight
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-            color: Theme.fg
-            font.pixelSize: Theme.fontSize2xl
-            font.family: Theme.fontMath
         }
     }
 }
