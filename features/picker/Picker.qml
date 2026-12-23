@@ -41,7 +41,7 @@ Surface {
     function reset() {
         text = "";
         list.currentIndex = 0;
-        list.contentY = -list.padding;
+        list.contentY = -contentArea.listPadding;
     }
 
     onProviderChanged: root.provider?.selected()
@@ -80,7 +80,7 @@ Surface {
 
             onTextChanged: {
                 list.currentIndex = 0;
-                list.contentY = -list.padding;
+                list.contentY = -contentArea.listPadding;
             }
 
             onAction: name => {
@@ -133,8 +133,11 @@ Surface {
     Item {
         id: contentArea
 
+        readonly property int listPadding: Theme.spacingSm
+        readonly property int listHeight: 400 + listPadding * 2
+
         width: parent.width
-        height: list.listHeight
+        height: listHeight
 
         Row {
             anchors.fill: parent
@@ -150,15 +153,12 @@ Surface {
                 ListView {
                     id: list
 
-                    readonly property int padding: Theme.spacingSm
-                    property int listHeight: 400 + list.padding * 2
-
                     anchors.fill: parent
 
-                    topMargin: list.padding
-                    bottomMargin: list.padding
-                    leftMargin: list.padding
-                    rightMargin: list.padding
+                    topMargin: contentArea.listPadding
+                    bottomMargin: contentArea.listPadding
+                    leftMargin: contentArea.listPadding
+                    rightMargin: contentArea.listPadding
 
                     clip: true
                     reuseItems: true
@@ -167,7 +167,7 @@ Surface {
                     highlightRangeMode: ListView.ApplyRange
                     boundsBehavior: Flickable.StopAtBounds
                     preferredHighlightBegin: list.topMargin
-                    preferredHighlightEnd: height - list.bottomMargin - 1
+                    preferredHighlightEnd: height - list.bottomMargin
 
                     // Keep the cursor inside a list that just shrank.
                     onCountChanged: list.currentIndex = Math.min(Math.max(list.currentIndex, 0), list.count - 1)
