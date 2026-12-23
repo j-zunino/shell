@@ -7,7 +7,6 @@ Item {
 
     property string placeholder: ""
     property var icon: Icons.search
-    property string keyScope: "picker"
     property int padding: Theme.spacingLg
     property alias input: field
     property alias text: field.text
@@ -23,7 +22,7 @@ Item {
         id: field
 
         placeholder: root.placeholder
-        keyScope: root.keyScope
+        keyScope: "picker"
 
         anchors.left: parent.left
         anchors.right: glyph.left

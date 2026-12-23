@@ -11,13 +11,11 @@ Item {
 
     readonly property int fitWidth: Math.max(1, Math.round(width - padding * 2))
     readonly property int fitHeight: Math.max(1, Math.round(height - padding * 2))
-    readonly property bool imageLoading: {
-        return root.source !== "" && image.status === Image.Loading;
-    }
     readonly property string message: {
         if (root.error)
             return root.error;
-        if (root.loading || root.imageLoading)
+        if (root.loading ||
+            (root.source !== "" && image.status === Image.Loading))
             return "Loading image…";
         if (image.status === Image.Error)
             return "Can't preview image";

@@ -13,16 +13,7 @@ Provider {
     prefix: "!"
     icon: Icons.clip
     placeholder: "Search clipboard…"
-    sidepanel: root.previewItem ? previewPanel : null
-
-    readonly property var previewItem: {
-        const item = root.currentItem;
-        if (!item)
-            return null;
-        if (item.kind === "text" || item.kind === "link" || item.kind === "image")
-            return item;
-        return null;
-    }
+    sidepanel: history.previewKind ? previewPanel : null
 
     loading: history.loading
     results: {
@@ -46,7 +37,7 @@ Provider {
     ClipboardHistory {
         id: history
 
-        item: root.previewItem
+        item: root.currentItem
     }
 
     Component {

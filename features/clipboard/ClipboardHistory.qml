@@ -26,7 +26,6 @@ Scope {
     property string decodingId: ""
 
     readonly property string itemId: root.currentId()
-    readonly property string itemKind: root.currentKind()
     readonly property string previewKind: {
         const kind = root.currentKind();
         if (kind === "image")

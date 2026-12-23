@@ -10,7 +10,6 @@ Surface {
     property alias text: inputRow.text
     property alias input: inputRow.input
     property var providers: []
-    property var icon: Icons.search
 
     padding: 0
     spacing: 0
@@ -107,7 +106,7 @@ Surface {
         id: inputRow
 
         placeholder: root.provider?.placeholder ?? ""
-        icon: root.provider?.icon ?? root.icon
+        icon: root.provider?.icon ?? Icons.search
         width: parent.width
 
         onAction: name => root.handleAction(name)

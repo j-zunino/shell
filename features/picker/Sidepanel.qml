@@ -1,7 +1,6 @@
 import QtQuick
 import qs.ui
 
-// Left divider plus the provider sidepanel content slot.
 Item {
     id: root
 

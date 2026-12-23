@@ -9,7 +9,6 @@ Item {
     id: root
 
     property var items: []
-    property alias currentIndex: list.currentIndex
     property int padding: PickerStyle.listPadding
 
     readonly property var currentItem: root.items[list.currentIndex] ?? null
