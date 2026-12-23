@@ -4,6 +4,8 @@
 
 - Sidebar footer/bottom panel
   - Show cliphist id, and more info
+- File search
+- Emoji/Symbols
 
 ## Dependencies
 
