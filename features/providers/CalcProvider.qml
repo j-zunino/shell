@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import qs.config
 import qs.features.calculator
 import qs.features.clipboard
@@ -25,7 +24,6 @@ Provider {
             id: "calc",
             title: Calculator.result,
             key: Matcher.normalize(Calculator.result),
-            glyph: Icons.calc,
             expression: Calculator.formatted || Calculator.expression,
             value: root.clipboardValue(Calculator.result),
             delegate: resultItem
@@ -40,8 +38,13 @@ Provider {
         return "";
     }
 
-    onQueryChanged: Calculator.evaluate(root.query)
-    onSelected: Calculator.evaluate(root.query)
+    function sync() {
+        if (Calculator.expression !== root.query || Calculator.failed)
+            Calculator.evaluate(root.query);
+    }
+
+    onQueryChanged: root.sync()
+    onSelected: root.sync()
     onActivated: item => Clipboard.copy(item.value)
 
     Component {

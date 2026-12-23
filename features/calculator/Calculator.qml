@@ -53,6 +53,7 @@ Singleton {
 
         const cached = Cache.getText("calc", expr);
         if (cached !== undefined) {
+            root.cancel();
             root.apply(expr, cached);
             return;
         }
@@ -107,13 +108,17 @@ Singleton {
         };
     }
 
+    function fail() {
+        root.formatted = "";
+        root.result = "";
+        root.failed = true;
+    }
+
     function apply(expr, output) {
         const parsed = root.parse(output);
         const input = String(expr);
         if (!parsed || !parsed.result || parsed.result.replace(/\s+/g, "") === input.replace(/\s+/g, "")) {
-            root.formatted = "";
-            root.result = "";
-            root.failed = true;
+            root.fail();
             return false;
         }
 
@@ -138,9 +143,7 @@ Singleton {
             return;
 
         if (proc.exitCode !== 0) {
-            root.formatted = "";
-            root.result = "";
-            root.failed = true;
+            root.fail();
             return;
         }
 
@@ -183,11 +186,8 @@ Singleton {
 
         onRunningChanged: {
             // A failed start never emits exited; treat it as a failed evaluation.
-            if (!running && !proc.exited && !proc.streamDone && !proc.retry && proc.runId === root.requestId) {
-                root.formatted = "";
-                root.result = "";
-                root.failed = true;
-            }
+            if (!running && !proc.exited && !proc.streamDone && !proc.retry && proc.runId === root.requestId)
+                root.fail();
         }
     }
 }
