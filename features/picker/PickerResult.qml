@@ -16,8 +16,6 @@ PickerEntry {
         id: row
 
         anchors.fill: parent
-        anchors.topMargin: root.verticalPadding
-        anchors.bottomMargin: root.verticalPadding
         anchors.leftMargin: root.padding
         anchors.rightMargin: root.padding
         spacing: root.padding

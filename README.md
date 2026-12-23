@@ -4,7 +4,6 @@
 
 - Sidebar footer/bottom panel
   - Show cliphist id, and more info
-- Fix PickerResult middle separator is to small
 
 ## Dependencies
 
