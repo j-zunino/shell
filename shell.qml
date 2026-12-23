@@ -12,7 +12,7 @@ ShellRoot {
         content: [
             Picker {
                 id: picker
-                providers: [appsProvider, clipboardProvider]
+                providers: [appsProvider, clipboardProvider, calcProvider]
 
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: parent.height * 0.25
@@ -24,6 +24,9 @@ ShellRoot {
             },
             ClipboardProvider {
                 id: clipboardProvider
+            },
+            CalcProvider {
+                id: calcProvider
             }
         ]
 

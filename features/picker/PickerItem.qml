@@ -2,33 +2,14 @@ import QtQuick
 import qs.config
 import qs.ui
 
-Rectangle {
+PickerEntry {
     id: root
 
     property string icon: ""
     property var glyph: []
     property string title: ""
-    property bool selected: false
-    readonly property int padding: Theme.spacingSm
-
-    signal clicked
-    signal activated
-
-    radius: Theme.radius
-    color: root.selected || hover.hovered ? Theme.selectedFill : "transparent"
 
     implicitHeight: Math.max(iconSlot.height, titleText.implicitHeight) + root.padding * 2
-
-    HoverHandler {
-        id: hover
-    }
-
-    MouseArea {
-        anchors.fill: parent
-        acceptedButtons: Qt.LeftButton
-        onClicked: root.clicked()
-        onDoubleClicked: root.activated()
-    }
 
     Item {
         id: iconSlot

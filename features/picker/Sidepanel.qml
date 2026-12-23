@@ -1,5 +1,4 @@
 import QtQuick
-import qs.config
 import qs.ui
 
 // Container for provider-defined sidepanel content: left separator + content slot.

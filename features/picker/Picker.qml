@@ -21,6 +21,7 @@ Surface {
     readonly property var results: root.provider?.results ?? []
     readonly property bool hasItems: root.results.length > 0
     readonly property bool loading: root.provider?.loading ?? false
+    readonly property bool emptyVisible: !root.loading && !root.hasItems && (root.term !== "" || !!root.provider?.emptyMessage)
     readonly property var enabledProviders: Array.from(root.providers).filter(p => p && p.enabled) // Rebuild the enabled set only when providers change, not on every keystroke.
     readonly property Provider provider: root.enabledProviders.find(p => p.prefix && root.text.startsWith(p.prefix)) ?? root.enabledProviders.find(p => !p.prefix) ?? null
     readonly property bool showSidepanel: !!root.provider?.sidepanel
@@ -40,7 +41,7 @@ Surface {
     function reset() {
         text = "";
         list.currentIndex = 0;
-        list.contentY = -list.padding;
+        list.contentY = -contentArea.listPadding;
     }
 
     onProviderChanged: root.provider?.selected()
@@ -79,7 +80,7 @@ Surface {
 
             onTextChanged: {
                 list.currentIndex = 0;
-                list.contentY = -list.padding;
+                list.contentY = -contentArea.listPadding;
             }
 
             onAction: name => {
@@ -132,8 +133,11 @@ Surface {
     Item {
         id: contentArea
 
+        readonly property int listPadding: Theme.spacingSm
+        readonly property int listHeight: 400 + listPadding * 2
+
         width: parent.width
-        height: list.listHeight
+        height: listHeight
 
         Row {
             anchors.fill: parent
@@ -144,19 +148,17 @@ Surface {
 
                 width: contentArea.width - root.sidepanelWidth
                 height: contentArea.height
+                visible: width > 0
 
                 ListView {
                     id: list
 
-                    property int listHeight: 400 + root.border.width + list.padding * 2
-                    readonly property int padding: Theme.spacingSm
-
                     anchors.fill: parent
 
-                    topMargin: list.padding
-                    bottomMargin: list.padding
-                    leftMargin: list.padding
-                    rightMargin: list.padding
+                    topMargin: contentArea.listPadding
+                    bottomMargin: contentArea.listPadding
+                    leftMargin: contentArea.listPadding
+                    rightMargin: contentArea.listPadding
 
                     clip: true
                     reuseItems: true
@@ -164,56 +166,93 @@ Surface {
                     highlightMoveDuration: 0
                     highlightRangeMode: ListView.ApplyRange
                     boundsBehavior: Flickable.StopAtBounds
-                    preferredHighlightBegin: list.padding
-                    preferredHighlightEnd: height - list.padding
+                    preferredHighlightBegin: list.topMargin
+                    preferredHighlightEnd: height - list.bottomMargin
 
                     // Keep the cursor inside a list that just shrank.
                     onCountChanged: list.currentIndex = Math.min(Math.max(list.currentIndex, 0), list.count - 1)
 
                     model: root.results
-                    delegate: PickerItem {
+                    delegate: Loader {
+                        id: entry
+
                         required property var modelData
                         required property int index
 
+                        readonly property bool selected: ListView.isCurrentItem
+
                         width: ListView.view.width - ListView.view.leftMargin - ListView.view.rightMargin
-                        height: implicitHeight
+                        height: item ? item.implicitHeight : 0
 
-                        icon: modelData.icon ?? ""
-                        glyph: modelData.glyph ?? []
-                        title: modelData.title
-                        selected: ListView.isCurrentItem
+                        sourceComponent: entry.modelData.delegate ?? defaultItem
 
-                        onClicked: list.currentIndex = index
-                        onActivated: root.accept(modelData)
+                        Binding {
+                            target: entry.item
+                            property: "modelData"
+                            value: entry.modelData
+                            when: entry.item !== null
+                        }
+
+                        Binding {
+                            target: entry.item
+                            property: "selected"
+                            value: entry.selected
+                            when: entry.item !== null
+                        }
+
+                        Connections {
+                            target: entry.item
+
+                            function onClicked() {
+                                list.currentIndex = entry.index;
+                            }
+
+                            function onActivated() {
+                                root.accept(entry.modelData);
+                            }
+                        }
                     }
                 }
 
                 ScrollBar {
                     target: list
                 }
-
-                EmptyState {
-                    anchors.fill: parent
-
-                    title: "No results"
-                    description: root.provider?.emptyMessage || "No matches for “" + root.term + "”"
-                    visible: !root.loading && !root.hasItems && (root.term !== "" || !!root.provider?.emptyMessage)
-                }
             }
 
             Sidepanel {
                 id: sidepanel
 
-                visible: root.showSidepanel
+                visible: root.showSidepanel && !(root.emptyVisible && root.sidepanelWidth >= contentArea.width)
                 width: root.sidepanelWidth
                 height: contentArea.height
 
                 Loader {
                     anchors.fill: parent
-                    active: root.showSidepanel
+                    active: sidepanel.visible
                     sourceComponent: root.provider?.sidepanel
                 }
             }
+        }
+
+        EmptyState {
+            title: "No results"
+            description: root.provider?.emptyMessage || "No matches for “" + root.term + "”"
+            visible: root.emptyVisible
+
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            width: listArea.width > 0 ? listArea.width : parent.width
+        }
+    }
+
+    Component {
+        id: defaultItem
+
+        PickerItem {
+            icon: modelData.icon ?? ""
+            glyph: modelData.glyph ?? []
+            title: modelData.title ?? ""
         }
     }
 }
