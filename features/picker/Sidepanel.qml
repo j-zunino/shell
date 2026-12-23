@@ -1,7 +1,7 @@
 import QtQuick
 import qs.ui
 
-// Container for provider-defined sidepanel content: left separator + content slot.
+// Left divider plus the provider sidepanel content slot.
 Item {
     id: root
 
@@ -11,7 +11,6 @@ Item {
         id: separator
 
         vertical: true
-        width: thickness
 
         anchors.top: parent.top
         anchors.bottom: parent.bottom

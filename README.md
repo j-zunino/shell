@@ -4,6 +4,7 @@
 
 - Sidebar footer/bottom panel
   - Show cliphist id, and more info
+  - Show image dimensions/size in the clipboard preview
 - File search
 - Emoji/Symbols
 

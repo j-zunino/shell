@@ -8,35 +8,41 @@ PickerEntry {
     property string icon: ""
     property var glyph: []
     property string title: ""
+    property int iconSize: PickerStyle.iconSize
 
-    implicitHeight: Math.max(iconSlot.height, titleText.implicitHeight) + root.padding * 2
+    implicitHeight: {
+        const contentHeight = Math.max(root.iconSize, titleText.implicitHeight);
+        return contentHeight + root.padding * 2;
+    }
 
     Item {
         id: iconSlot
 
-        width: 24
-        height: 24
-
+        width: root.iconSize
+        height: root.iconSize
         anchors.left: parent.left
         anchors.leftMargin: root.padding
         anchors.verticalCenter: parent.verticalCenter
 
         Icon {
-            anchors.fill: parent
             name: root.icon
+            size: root.iconSize
+            anchors.fill: parent
             visible: root.glyph.length === 0
         }
 
         Glyph {
-            anchors.fill: parent
             icon: root.glyph
+            size: root.iconSize
             color: Theme.fg
+            anchors.fill: parent
             visible: root.glyph.length > 0
         }
     }
 
     Text {
         id: titleText
+
         text: root.title
         textFormat: Text.PlainText // never interpret entry text as rich text
         wrapMode: Text.NoWrap

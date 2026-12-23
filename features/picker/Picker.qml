@@ -7,26 +7,41 @@ import qs.config
 Surface {
     id: root
 
-    padding: 0
-    spacing: 0
-    implicitWidth: 800
-
-    property alias text: input.text
-    property alias input: input
-
+    property alias text: inputRow.text
+    property alias input: inputRow.input
     property var providers: []
     property var icon: Icons.search
 
-    readonly property string term: root.text.slice(root.provider?.prefix.length ?? 0).trim()
+    padding: 0
+    spacing: 0
+    implicitWidth: PickerStyle.width
+
+    readonly property string term: {
+        const prefixLength = root.provider?.prefix.length ?? 0;
+        return root.text.slice(prefixLength).trim();
+    }
     readonly property var results: root.provider?.results ?? []
     readonly property bool hasItems: root.results.length > 0
     readonly property bool loading: root.provider?.loading ?? false
-    readonly property bool emptyVisible: !root.loading && !root.hasItems && (root.term !== "" || !!root.provider?.emptyMessage)
-    readonly property var enabledProviders: Array.from(root.providers).filter(p => p && p.enabled) // Rebuild the enabled set only when providers change, not on every keystroke.
-    readonly property Provider provider: root.enabledProviders.find(p => p.prefix && root.text.startsWith(p.prefix)) ?? root.enabledProviders.find(p => !p.prefix) ?? null
-    readonly property bool showSidepanel: !!root.provider?.sidepanel
-    readonly property int sidepanelWidth: root.showSidepanel ? Math.round(contentArea.width * Math.max(0, Math.min(1, root.provider.sidepanelWidth))) : 0
-    readonly property var currentItem: root.results[list.currentIndex] ?? null
+    readonly property bool emptyVisible: {
+        if (root.loading || root.hasItems)
+            return false;
+        return root.term !== "" || !!root.provider?.emptyMessage;
+    }
+    readonly property var enabledProviders: {
+        // Rebuild only when providers change, not on every keystroke.
+        return Array.from(root.providers).filter(p => p && p.enabled);
+    }
+    readonly property Provider provider: root.selectProvider(root.text)
+    readonly property bool showSidepanel: !!root.provider?.sidepanel && root.hasItems
+    readonly property int sidepanelWidth: {
+        if (!root.showSidepanel)
+            return 0;
+        const ratio = Math.max(0, Math.min(1, root.provider.sidepanelWidth));
+        return Math.round(contentArea.width * ratio);
+    }
+    readonly property int listWidth: Math.max(0, contentArea.width - root.sidepanelWidth)
+    readonly property var currentItem: listArea.currentItem
 
     signal dismissed
 
@@ -39,11 +54,38 @@ Surface {
     }
 
     function reset() {
-        text = "";
-        list.currentIndex = 0;
-        list.contentY = -contentArea.listPadding;
+        root.text = "";
+        listArea.resetPosition();
     }
 
+    // Longest matching prefix wins so providers can share initial characters.
+    function selectProvider(text) {
+        let best = null;
+        for (const candidate of root.enabledProviders) {
+            if (!candidate.prefix || !text.startsWith(candidate.prefix))
+                continue;
+            if (!best || candidate.prefix.length > best.prefix.length)
+                best = candidate;
+        }
+        if (best)
+            return best;
+        return root.enabledProviders.find(candidate => !candidate.prefix) ?? null;
+    }
+
+    function handleAction(name) {
+        if (name === "accept") {
+            root.accept(root.currentItem);
+            return;
+        }
+        if (name === "next") {
+            listArea.next();
+            return;
+        }
+        if (name === "prev")
+            listArea.previous();
+    }
+
+    onTextChanged: listArea.resetPosition()
     onProviderChanged: root.provider?.selected()
     Component.onCompleted: root.provider?.selected()
 
@@ -51,6 +93,7 @@ Surface {
         target: root.provider
         property: "query"
         value: root.term
+        when: root.provider !== null
     }
 
     Binding {
@@ -60,49 +103,14 @@ Surface {
         when: root.provider !== null
     }
 
-    Item {
+    PickerInput {
         id: inputRow
 
+        placeholder: root.provider?.placeholder ?? ""
+        icon: root.provider?.icon ?? root.icon
         width: parent.width
-        height: Math.max(input.implicitHeight, searchIcon.implicitHeight) + Theme.spacingLg * 2
 
-        Input {
-            id: input
-
-            placeholder: root.provider?.placeholder ?? ""
-            keyScope: "picker"
-
-            anchors.left: parent.left
-            anchors.right: searchIcon.left
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.margins: Theme.spacingLg
-            anchors.rightMargin: Theme.spacingMd
-
-            onTextChanged: {
-                list.currentIndex = 0;
-                list.contentY = -contentArea.listPadding;
-            }
-
-            onAction: name => {
-                if (name === "accept")
-                    root.accept(root.results[list.currentIndex] ?? null);
-                if (name === "next")
-                    list.incrementCurrentIndex();
-                if (name === "prev")
-                    list.decrementCurrentIndex();
-            }
-        }
-
-        Glyph {
-            id: searchIcon
-
-            icon: root.provider?.icon ?? root.icon
-            color: Theme.border
-
-            anchors.right: parent.right
-            anchors.rightMargin: Theme.spacingLg
-            anchors.verticalCenter: parent.verticalCenter
-        }
+        onAction: name => root.handleAction(name)
     }
 
     Separator {
@@ -113,17 +121,16 @@ Surface {
         Rectangle {
             id: indicator
 
-            color: Theme.base04
-            width: 100
+            color: Theme.muted
+            width: PickerStyle.indicatorWidth
             height: separator.thickness
             visible: root.loading
-
             anchors.verticalCenter: parent.verticalCenter
 
-            NumberAnimation on x {
+            XAnimator on x {
                 from: -indicator.width
                 to: separator.width
-                duration: 800
+                duration: PickerStyle.indicatorDuration
                 loops: Animation.Infinite
                 running: root.loading
             }
@@ -133,98 +140,30 @@ Surface {
     Item {
         id: contentArea
 
-        readonly property int listPadding: Theme.spacingSm
-        readonly property int listHeight: 400 + listPadding * 2
-
         width: parent.width
-        height: listHeight
+        height: PickerStyle.listHeight + PickerStyle.listPadding * 2
 
         Row {
             anchors.fill: parent
             spacing: 0
 
-            Item {
+            PickerList {
                 id: listArea
 
-                width: contentArea.width - root.sidepanelWidth
+                items: root.results
+                width: root.listWidth
                 height: contentArea.height
-                visible: width > 0
+                visible: !root.emptyVisible && root.listWidth > 0
 
-                ListView {
-                    id: list
-
-                    anchors.fill: parent
-
-                    topMargin: contentArea.listPadding
-                    bottomMargin: contentArea.listPadding
-                    leftMargin: contentArea.listPadding
-                    rightMargin: contentArea.listPadding
-
-                    clip: true
-                    reuseItems: true
-
-                    highlightMoveDuration: 0
-                    highlightRangeMode: ListView.ApplyRange
-                    boundsBehavior: Flickable.StopAtBounds
-                    preferredHighlightBegin: list.topMargin
-                    preferredHighlightEnd: height - list.bottomMargin
-
-                    // Keep the cursor inside a list that just shrank.
-                    onCountChanged: list.currentIndex = Math.min(Math.max(list.currentIndex, 0), list.count - 1)
-
-                    model: root.results
-                    delegate: Loader {
-                        id: entry
-
-                        required property var modelData
-                        required property int index
-
-                        readonly property bool selected: ListView.isCurrentItem
-
-                        width: ListView.view.width - ListView.view.leftMargin - ListView.view.rightMargin
-                        height: item ? item.implicitHeight : 0
-
-                        sourceComponent: entry.modelData.delegate ?? defaultItem
-
-                        Binding {
-                            target: entry.item
-                            property: "modelData"
-                            value: entry.modelData
-                            when: entry.item !== null
-                        }
-
-                        Binding {
-                            target: entry.item
-                            property: "selected"
-                            value: entry.selected
-                            when: entry.item !== null
-                        }
-
-                        Connections {
-                            target: entry.item
-
-                            function onClicked() {
-                                list.currentIndex = entry.index;
-                            }
-
-                            function onActivated() {
-                                root.accept(entry.modelData);
-                            }
-                        }
-                    }
-                }
-
-                ScrollBar {
-                    target: list
-                }
+                onAccepted: item => root.accept(item)
             }
 
             Sidepanel {
                 id: sidepanel
 
-                visible: root.showSidepanel && !(root.emptyVisible && root.sidepanelWidth >= contentArea.width)
                 width: root.sidepanelWidth
                 height: contentArea.height
+                visible: root.showSidepanel && root.sidepanelWidth > 0
 
                 Loader {
                     anchors.fill: parent
@@ -236,23 +175,13 @@ Surface {
 
         EmptyState {
             title: "No results"
-            description: root.provider?.emptyMessage || "No matches for “" + root.term + "”"
+            description: {
+                if (root.provider?.emptyMessage)
+                    return root.provider.emptyMessage;
+                return "No matches for “" + root.term + "”";
+            }
+            anchors.fill: parent
             visible: root.emptyVisible
-
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
-            anchors.left: parent.left
-            width: listArea.width > 0 ? listArea.width : parent.width
-        }
-    }
-
-    Component {
-        id: defaultItem
-
-        PickerItem {
-            icon: modelData.icon ?? ""
-            glyph: modelData.glyph ?? []
-            title: modelData.title ?? ""
         }
     }
 }

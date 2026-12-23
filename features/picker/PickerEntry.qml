@@ -6,14 +6,15 @@ Rectangle {
 
     property var modelData: ({})
     property bool selected: false
-    readonly property bool highlighted: root.selected || hover.hovered
-    readonly property int padding: Theme.spacingSm
-
-    signal clicked
-    signal activated
+    property int padding: Theme.spacingSm
 
     radius: Theme.radius
     color: root.highlighted ? Theme.selectedFill : "transparent"
+
+    readonly property bool highlighted: root.selected || hover.hovered
+
+    signal clicked
+    signal activated
 
     HoverHandler {
         id: hover

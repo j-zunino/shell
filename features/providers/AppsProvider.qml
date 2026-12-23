@@ -6,34 +6,46 @@ Provider {
     id: root
 
     property int limit: 50
-    property var entries: []
-    property bool built: false
+
+    placeholder: "Search anything…"
 
     property var desktopEntries: DesktopEntries.applications.values
-    onDesktopEntriesChanged: if (built)
-        settle.restart()
+    property bool built: false
+    property var entries: []
 
-    property Timer settle: Timer {
+    loading: settle.running
+    results: Matcher.filter(root.entries, root.query, root.limit)
+
+    function rebuild() {
+        root.built = true;
+        root.entries = Array.from(root.desktopEntries)
+            .filter(entry => !entry.noDisplay)
+            .sort((a, b) => a.name.localeCompare(b.name))
+            .map(entry => ({
+                id: "app:" + entry.id,
+                icon: entry.icon,
+                title: entry.name,
+                key: Matcher.normalize(entry.name),
+                entry: entry
+            }));
+    }
+
+    onSelected: {
+        if (!root.built)
+            root.rebuild();
+    }
+
+    onDesktopEntriesChanged: {
+        if (root.built)
+            settle.restart();
+    }
+
+    onActivated: item => item.entry.execute()
+
+    Timer {
+        id: settle
+
         interval: 120
         onTriggered: root.rebuild()
     }
-
-    function rebuild() {
-        built = true;
-        entries = Array.from(DesktopEntries.applications.values).filter(e => !e.noDisplay).sort((a, b) => a.name.localeCompare(b.name)).map(e => ({
-                    id: "app:" + e.id,
-                    icon: e.icon,
-                    title: e.name,
-                    key: Matcher.normalize(e.name),
-                    entry: e
-                }));
-    }
-
-    onSelected: if (!built)
-        rebuild()
-
-    placeholder: "Search anything…"
-    loading: settle.running
-    results: Matcher.filter(entries, query, limit)
-    onActivated: item => item.entry.execute()
 }

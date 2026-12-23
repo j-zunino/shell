@@ -9,21 +9,49 @@ import qs.features.picker
 Scope {
     id: root
 
+    property var item: null
+    property int previewLimit: 50000
+
     property var entries: []
     property bool refreshed: false
     property bool watching: false
     property bool failed: false
 
-    property string itemId: ""
     property string previewText: ""
-    property int previewLimit: 50000
+    property string previewImageUrl: ""
+    property bool previewImageLoading: false
+    property string previewImageError: ""
 
-    property string decodingId: ""
     property int decodeEpoch: 0
+    property string decodingId: ""
 
+    readonly property string itemId: root.currentId()
+    readonly property string itemKind: root.currentKind()
+    readonly property string previewKind: {
+        const kind = root.currentKind();
+        if (kind === "image")
+            return "image";
+        if (kind === "text" || kind === "link")
+            return "text";
+        return "";
+    }
     readonly property bool loading: watcher.running || list.running
 
-    onItemIdChanged: root.updatePreview()
+    // Read item fields through functions because sibling bindings may not have
+    // updated yet while onItemChanged runs.
+    function currentId() {
+        return root.item?.id ?? "";
+    }
+
+    function currentKind() {
+        return root.item?.kind ?? "";
+    }
+
+    function currentTitle() {
+        return root.item?.title ?? "";
+    }
+
+    onItemChanged: root.updatePreview()
 
     function refresh() {
         if (root.loading)
@@ -34,72 +62,188 @@ Scope {
     }
 
     function displayPreview(text) {
-        root.previewText = text.length > root.previewLimit ? text.slice(0, root.previewLimit) : text;
+        root.previewText = text.length > root.previewLimit
+            ? text.slice(0, root.previewLimit)
+            : text;
     }
 
-    function ensureDecode(id) {
-        if (root.decodingId || !Cache.claimText("clipboard", id))
-            return;
-        root.startDecode(id);
+    function imageKey(id, title) {
+        return id + "\u0000" + title;
+    }
+
+    function imageCacheKey() {
+        return root.imageKey(root.currentId(), root.currentTitle());
+    }
+
+    function imageExtension(title) {
+        const match = String(title).match(/\b(png|jpe?g|webp|gif|bmp|ico|tiff?|avif)\b/i);
+        if (!match)
+            return "";
+        const ext = match[1].toLowerCase();
+        return ext === "jpeg" ? "jpg" : ext;
+    }
+
+    function isTextItem() {
+        return root.currentKind() === "text" || root.currentKind() === "link";
+    }
+
+    function isCurrent(id, kind, key) {
+        if (root.currentId() !== id)
+            return false;
+        if (kind === "image")
+            return root.currentKind() === "image" && root.imageCacheKey() === key;
+        return root.isTextItem();
+    }
+
+    function clearPreview() {
+        root.previewText = "";
+        root.previewImageUrl = "";
+        root.previewImageLoading = false;
+        root.previewImageError = "";
+    }
+
+    function displayImage(url) {
+        root.previewImageUrl = url;
+        root.previewImageLoading = false;
+        root.previewImageError = "";
+    }
+
+    function showCachedPreview() {
+        if (root.currentKind() === "image") {
+            const cached = Cache.imageUrl("clipboard", root.imageCacheKey());
+            if (!cached)
+                return false;
+            root.displayImage(cached);
+            return true;
+        }
+
+        if (!root.isTextItem())
+            return false;
+
+        const cached = Cache.getText("clipboard", root.currentId());
+        if (cached === undefined)
+            return false;
+        root.displayPreview(cached);
+        return true;
     }
 
     function updatePreview() {
-        const id = root.itemId;
-        if (!id) {
-            root.previewText = "";
+        root.clearPreview();
+
+        const id = root.currentId();
+        const kind = root.currentKind();
+        if (!id || (!root.isTextItem() && kind !== "image"))
+            return;
+
+        if (root.showCachedPreview())
+            return;
+
+        if (kind === "image") {
+            root.previewImageLoading = true;
+            root.ensureImageDecode(id);
             return;
         }
 
-        const cached = Cache.getText("clipboard", id);
-        if (cached !== undefined) {
-            root.displayPreview(cached);
-            return;
-        }
-
-        root.previewText = "";
-        root.ensureDecode(id);
+        root.ensureTextDecode(id);
     }
 
-    function startDecode(id) {
+    function ensureTextDecode(id) {
+        if (root.decodingId || !Cache.claimText("clipboard", id))
+            return;
+        root.startTextDecode(id);
+    }
+
+    function ensureImageDecode(id) {
+        if (root.decodingId)
+            return;
+        const key = root.imageCacheKey();
+        if (Cache.claimImage("clipboard", key)) {
+            root.startImageDecode(id, key);
+            return;
+        }
+
+        if (root.showCachedPreview())
+            return;
+        if (root.isCurrent(id, "image", key))
+            root.showImageError("Can't preview image");
+    }
+
+    function resetDecode(kind, id, epoch) {
         root.decodingId = id;
+        decode.kind = kind;
         decode.targetId = id;
-        decode.epoch = root.decodeEpoch;
+        decode.targetKey = "";
+        decode.targetPath = "";
+        decode.epoch = epoch;
         decode.output = "";
         decode.streamDone = false;
         decode.exited = false;
         decode.exitCode = 0;
+    }
+
+    function startTextDecode(id) {
+        root.resetDecode("text", id, root.decodeEpoch);
         decode.command = ["cliphist", "decode", id];
         decode.running = true;
     }
 
-    function continuePreview(finishedId) {
-        const requested = root.itemId;
-        if (!requested || requested === finishedId)
+    function startImageDecode(id, key) {
+        const extension = root.imageExtension(root.currentTitle()) || "png";
+        const path = Cache.imagePath("clipboard", key, extension);
+        const temp = path + ".tmp";
+        const directory = Cache.namespaceDir("clipboard");
+
+        root.resetDecode("image", id, root.decodeEpoch);
+        decode.targetKey = key;
+        decode.targetPath = path;
+        decode.command = [
+            "sh",
+            "-c",
+            'if mkdir -p "$1" && cliphist decode "$4" > "$3" && mv "$3" "$2"; then stat -c %s "$2"; else rm -f "$3"; exit 1; fi',
+            "sh",
+            directory,
+            path,
+            temp,
+            id
+        ];
+        decode.running = true;
+    }
+
+    function continuePreview() {
+        const id = root.currentId();
+        if (!id || (!root.isTextItem() && root.currentKind() !== "image"))
             return;
 
-        const cached = Cache.getText("clipboard", requested);
-        if (cached !== undefined) {
-            root.displayPreview(cached);
+        if (root.showCachedPreview())
             return;
-        }
 
         Qt.callLater(() => {
-            if (!root.decodingId && root.itemId === requested)
-                root.ensureDecode(requested);
+            if (root.decodingId || root.currentId() !== id)
+                return;
+            if (root.currentKind() === "image")
+                root.ensureImageDecode(id);
+            else if (root.isTextItem())
+                root.ensureTextDecode(id);
         });
     }
 
-    // Waits for both the collector and the exit code so a non-zero exit cannot cache partial output.
+    // Waits for both the collector and exit code so a non-zero exit cannot cache
+    // partial output.
     function completeDecode() {
         if (!root.decodingId || root.decodingId !== decode.targetId)
             return;
         if (!decode.exited || !decode.streamDone)
             return;
 
-        if (decode.exitCode === 0)
-            root.finishDecode(decode.targetId, decode.output);
-        else
+        if (decode.exitCode !== 0) {
             root.failDecode(decode.targetId);
+            return;
+        }
+
+        if (decode.kind === "image")
+            root.finishImageDecode(decode.targetId);
+        else
+            root.finishDecode(decode.targetId, decode.output);
     }
 
     function finishDecode(id, text) {
@@ -110,24 +254,99 @@ Scope {
         // The history was reset while this decode was running; the id may now mean another entry.
         if (decode.epoch !== root.decodeEpoch) {
             Cache.releaseText("clipboard", id);
-            root.continuePreview(id);
+            root.continuePreview();
             return;
         }
 
         Cache.putText("clipboard", id, text);
 
-        if (root.itemId === id)
+        if (root.isCurrent(id, "text"))
             root.displayPreview(text);
         else
-            root.continuePreview(id);
+            root.continuePreview();
+    }
+
+    function finishImageDecode(id) {
+        if (root.decodingId !== id)
+            return;
+
+        const key = decode.targetKey;
+        const path = decode.targetPath;
+        const bytes = Number(decode.output.trim());
+        root.decodingId = "";
+
+        if (decode.epoch !== root.decodeEpoch) {
+            Cache.releaseImage("clipboard", key);
+            Cache.deleteFile(path);
+            root.continuePreview();
+            return;
+        }
+
+        if (!Number.isFinite(bytes) || bytes <= 0) {
+            root.rejectImageDecode(id, key, path, "Can't preview image");
+            return;
+        }
+
+        if (bytes > Cache.maxImageBytes) {
+            root.rejectImageDecode(id, key, path, "Image too large to preview");
+            return;
+        }
+
+        Cache.commitImage("clipboard", key, path, bytes);
+        const url = Cache.imageUrl("clipboard", key);
+        if (!url) {
+            root.rejectImageDecode(id, key, path, "Can't preview image");
+            return;
+        }
+
+        if (root.isCurrent(id, "image", key))
+            root.displayImage(url);
+        else
+            root.continuePreview();
+    }
+
+    function rejectImageDecode(id, key, path, message) {
+        Cache.releaseImage("clipboard", key);
+        Cache.deleteFile(path);
+        if (root.isCurrent(id, "image", key))
+            root.showImageError(message);
+        else
+            root.continuePreview();
+    }
+
+    function showImageError(message) {
+        root.previewImageUrl = "";
+        root.previewImageLoading = false;
+        root.previewImageError = message;
     }
 
     function failDecode(id) {
         if (root.decodingId !== id)
             return;
+
+        const kind = decode.kind;
+        const key = decode.targetKey;
+        const path = decode.targetPath;
+        const stale = decode.epoch !== root.decodeEpoch;
         root.decodingId = "";
+
+        if (kind === "image") {
+            if (!stale) {
+                root.rejectImageDecode(id, key, path, "Can't preview image");
+                return;
+            }
+            Cache.releaseImage("clipboard", key);
+            Cache.deleteFile(path);
+            root.continuePreview();
+            return;
+        }
+
         Cache.releaseText("clipboard", id);
-        root.continuePreview(id);
+        if (!stale && root.isCurrent(id, "text")) {
+            root.previewText = "";
+            return;
+        }
+        root.continuePreview();
     }
 
     function maxEntryId(entries) {
@@ -166,7 +385,7 @@ Scope {
 
             let type = "text";
             if (/^\[\[ binary data /i.test(title))
-                type = "image";
+                type = root.imageExtension(title) ? "image" : "binary";
             else if (/^(https?:\/\/|file:\/\/|www\.)/i.test(title))
                 type = "link";
 
@@ -175,7 +394,7 @@ Scope {
                 title: title,
                 kind: type,
                 key: Matcher.normalize(title),
-                glyph: Icons[type]
+                glyph: Icons[type] ?? []
             });
         }
         return parsed;
@@ -207,7 +426,10 @@ Scope {
 
     Process {
         id: decode
+        property string kind: ""
         property string targetId: ""
+        property string targetKey: ""
+        property string targetPath: ""
         property string output: ""
         property bool streamDone: false
         property bool exited: false
@@ -222,13 +444,14 @@ Scope {
                 root.completeDecode();
             }
         }
-        onExited: (code, status) => {
+        onExited: code => {
             decode.exited = true;
             decode.exitCode = code;
             root.completeDecode();
         }
         onRunningChanged: {
-            // A failed start never emits exited; release the claim so the preview can recover.
+            // A failed start never emits exited; release the claim so the preview
+            // can recover.
             if (!running && !decode.exited && !decode.streamDone)
                 root.failDecode(decode.targetId);
         }

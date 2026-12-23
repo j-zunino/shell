@@ -1,21 +1,31 @@
 import QtQuick
 import Quickshell
 
+// Base contract for picker providers: a provider supplies matching results and
+// handles selection/activation, while the picker owns query and currentItem.
 Scope {
-    property string prefix: ""          // "" = default provider; a typed term starting with it selects this one
-    property bool enabled: true         // false = the picker ignores this provider
-    property string placeholder: ""     // FIX: Cant be seen when prefix is typed
-    property var icon: null             // overrides the input glyph; null keeps the default
-    property string emptyMessage: ""    // custom empty-state description, shown even for an empty term
-    property real sidepanelWidth: 0.65  // sidepanel width as a fraction of the picker width
-    property Component sidepanel: null  // content shown inside the picker's Sidepanel; null = no sidepanel
+    id: root
 
-    // set by the window
-    property string query: ""           // input without the prefix
-    property var currentItem: null      // highlighted result, set by the picker
-    property bool loading: false        // provider is fetching or rebuilding its results
-    property var results: []            // set by the provider, synchronously: [{ id, title, key, icon?, delegate?, ... }] — key must be Matcher.normalize'd; delegate is an optional Component following PickerEntry's interface; extra fields are provider-specific
+    property string prefix: ""          // "" = default; longest matching prefix wins
+    property bool enabled: true
+    property string placeholder: ""
+    property var icon: null             // input glyph override; null keeps default
+    property string emptyMessage: ""    // shown even for an empty term
+    property Component sidepanel: null  // shown only while results exist
+    // Fraction of the picker width used by the sidepanel.
+    property real sidepanelWidth: PickerStyle.sidepanelWidth
 
-    signal selected                    // emitted by the picker when this provider becomes selected
+    // Set by the picker
+    property string query: ""           // input without the provider prefix
+    property var currentItem: null
+
+    // Set by the provider
+    property bool loading: false
+    // Entries: { id, title, key, icon?, glyph?, delegate?, ... }. `key` must be
+    // Matcher.normalize'd; `delegate` is an optional Component following
+    // PickerEntry's interface. Extra fields stay provider-specific.
+    property var results: []
+
+    signal selected
     signal activated(var item)
 }

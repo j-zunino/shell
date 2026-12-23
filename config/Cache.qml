@@ -12,6 +12,7 @@ Singleton {
     property int maxTextEntries: 200
     property int maxImageBytes: 64 * 1024 * 1024
     property int maxImageEntries: 100
+    property int staleTempAge: 5 * 60 * 1000
 
     signal changed(string namespace, string key)
 
@@ -189,6 +190,8 @@ Singleton {
         if (!file)
             return "";
         file.used = Date.now();
+        // Persist access order because startup LRU seeds from file mtime.
+        Quickshell.execDetached(["touch", "--", path]);
         return "file://" + path;
     }
 
@@ -240,10 +243,15 @@ Singleton {
             if (root.imageFiles[path] !== undefined)
                 continue;
             const name = path.slice(path.lastIndexOf("/") + 1);
-            if (name.startsWith(".") || name.endsWith(".tmp"))
+            if (name.startsWith("."))
                 continue;
-            const bytes = Number(fields[1]) || 0;
             const modified = Number(fields[2]) || 0;
+            if (name.endsWith(".tmp")) {
+                if (Date.now() - modified * 1000 > root.staleTempAge)
+                    root.deleteFile(path);
+                continue;
+            }
+            const bytes = Number(fields[1]) || 0;
             root.imageFiles[path] = {
                 bytes: bytes,
                 used: modified * 1000
