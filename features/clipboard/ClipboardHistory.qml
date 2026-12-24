@@ -74,6 +74,10 @@ Scope {
         return root.currentId() + "\u0000" + root.currentTitle();
     }
 
+    function textCacheKey() {
+        return root.currentId() + "\u0000" + root.currentTitle();
+    }
+
     function imageExtension(title) {
         const match = String(title).match(/\b(png|jpe?g|webp|gif|bmp|ico|tiff?|avif)\b/i);
         if (!match)
@@ -91,7 +95,7 @@ Scope {
             return false;
         if (kind === "image")
             return root.currentKind() === "image" && root.imageCacheKey() === key;
-        return root.isTextItem();
+        return root.isTextItem() && root.textCacheKey() === key;
     }
 
     function clearPreview() {
@@ -119,7 +123,7 @@ Scope {
         if (!root.isTextItem())
             return false;
 
-        const cached = Cache.getText("clipboard", root.currentId());
+        const cached = Cache.getText("clipboard", root.textCacheKey());
         if (cached === undefined)
             return false;
         root.displayPreview(cached);
@@ -163,9 +167,12 @@ Scope {
     }
 
     function ensureTextDecode(id) {
-        if (root.decodingId || !Cache.claimText("clipboard", id))
+        if (root.decodingId)
             return;
-        root.startTextDecode(id);
+        const key = root.textCacheKey();
+        if (!Cache.claimText("clipboard", key))
+            return;
+        root.startTextDecode(id, key);
     }
 
     function ensureImageDecode(id) {
@@ -196,8 +203,9 @@ Scope {
         decode.exitCode = 0;
     }
 
-    function startTextDecode(id) {
+    function startTextDecode(id, key) {
         root.resetDecode("text", id, root.decodeEpoch);
+        decode.targetKey = key;
         decode.command = ["cliphist", "decode", id];
         decode.running = true;
     }
@@ -264,19 +272,21 @@ Scope {
     function finishDecode(id, text) {
         if (root.decodingId !== id)
             return;
+        const key = decode.targetKey;
         root.decodingId = "";
 
         // The history was reset while this decode was running; the id may now mean another entry.
         if (decode.epoch !== root.decodeEpoch) {
-            Cache.releaseText("clipboard", id);
+            Cache.releaseText("clipboard", key);
             root.continuePreview();
             return;
         }
 
-        Cache.putText("clipboard", id, text);
+        const preview = text.slice(0, root.previewLimit);
+        Cache.putText("clipboard", key, preview);
 
-        if (root.isCurrent(id, "text"))
-            root.displayPreview(text);
+        if (root.isCurrent(id, "text", key))
+            root.displayPreview(preview);
         else
             root.continuePreview();
     }
@@ -356,8 +366,8 @@ Scope {
             return;
         }
 
-        Cache.releaseText("clipboard", id);
-        if (!stale && root.isCurrent(id, "text")) {
+        Cache.releaseText("clipboard", key);
+        if (!stale && root.isCurrent(id, "text", key)) {
             root.previewText = "";
             return;
         }
