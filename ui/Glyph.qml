@@ -22,9 +22,9 @@ Item {
     }
 
     Item {
-        width: Theme.iconSize
-        height: Theme.iconSize
-        scale: root.size / Theme.iconSize
+        width: 24
+        height: 24
+        scale: root.size / 24
         transformOrigin: Item.TopLeft
 
         Repeater {
