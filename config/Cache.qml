@@ -38,9 +38,6 @@ Singleton {
     property var imageByBase: ({})
     property int imageSequence: 0
 
-    property var iconPaths: ({})
-    readonly property var iconPreference: ["/24x24/apps/", "/scalable/apps/", "/32x32/apps/", "/48x48/apps/", "/64x64/apps/", "/128x128/apps/", "/256x256/apps/", "/24x24/", "/scalable/"]
-
     function entryKey(namespace, key) {
         return namespace + "\u0000" + key;
     }
@@ -220,37 +217,10 @@ Singleton {
         }
     }
 
-    function rankIcon(path) {
-        const i = root.iconPreference.findIndex(dir => path.includes(dir));
-        return i < 0 ? root.iconPreference.length : i;
-    }
-
     function iconUrl(name) {
         if (!name)
             return "";
-        const file = name.startsWith("/") ? name : root.iconPaths[name];
-        return file ? "file://" + file : "";
-    }
-
-    Process {
-        running: true
-        command: ["sh", "-c", "IFS=:; for base in \"${XDG_DATA_HOME:-$HOME/.local/share}\" $XDG_DATA_DIRS; do d=\"$base/icons/hicolor\"; [ -d \"$d\" ] && find -L \"$d\" -type f \\( -name '*.png' -o -name '*.svg' \\) 2>/dev/null; done"]
-        stdout: StdioCollector {
-            waitForEnd: true
-            onStreamFinished: {
-                const map = {};
-                for (const line of text.split("\n")) {
-                    const file = line.slice(line.lastIndexOf("/") + 1);
-                    const dot = file.lastIndexOf(".");
-                    if (dot <= 0)
-                        continue;
-                    const name = file.slice(0, dot);
-                    if (!map[name] || root.rankIcon(line) < root.rankIcon(map[name]))
-                        map[name] = line;
-                }
-                root.iconPaths = map;
-            }
-        }
+        return Quickshell.iconPath(name, true);
     }
 
     Process {
