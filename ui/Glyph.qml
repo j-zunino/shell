@@ -8,7 +8,7 @@ Item {
     id: root
 
     property var icon: []
-    property int size: 24
+    property int size: Theme.iconSize
     property color color: Theme.fg
     property real strokeWidth: 2
 
@@ -22,9 +22,9 @@ Item {
     }
 
     Item {
-        width: 24
-        height: 24
-        scale: root.size / 24
+        width: Theme.iconSize
+        height: Theme.iconSize
+        scale: root.size / Theme.iconSize
         transformOrigin: Item.TopLeft
 
         Repeater {

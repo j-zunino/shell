@@ -15,7 +15,7 @@ ShellRoot {
                 providers: [appsProvider, clipboardProvider, calcProvider]
 
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: parent.height * 0.25
+                y: parent.height * PickerStyle.topOffset
 
                 onDismissed: launcher.hide()
             },

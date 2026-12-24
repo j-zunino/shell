@@ -7,7 +7,7 @@ Item {
     id: root
 
     property string source: ""
-    property int size: 24
+    property int size: Theme.iconSize
     property Component fallback: Component {
         Rectangle {
             radius: root.size / 4

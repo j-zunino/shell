@@ -33,9 +33,9 @@ Item {
                 implicitHeight: root.keycapSize
 
                 Rectangle {
-                    radius: 5
+                    radius: Theme.radiusSm
                     color: Theme.opacity(root.contentColor, 0.05)
-                    border.width: 1
+                    border.width: Theme.borderWidth
                     border.color: Theme.opacity(root.contentColor, 0.2)
 
                     visible: root.keycaps

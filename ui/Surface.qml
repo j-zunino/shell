@@ -12,8 +12,8 @@ ClippingRectangle {
 
     color: Theme.bg
     radius: Theme.radius
-    border.color: Theme.opacity(Theme.border, 0.5)
-    border.width: 1
+    border.color: Theme.opacity(Theme.border, Theme.borderOpacity)
+    border.width: Theme.borderWidth
 
     implicitWidth: column.implicitWidth + root.padding * 2
     implicitHeight: column.implicitHeight + root.padding * 2

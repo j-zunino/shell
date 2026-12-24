@@ -30,6 +30,12 @@ Singleton {
     readonly property color selectedFill: base01
 
     readonly property int radius: 12
+    readonly property int radiusSm: 5
+    readonly property int borderWidth: 1
+    readonly property real borderOpacity: 0.5
+    readonly property real selectionOpacity: 0.2
+
+    readonly property int iconSize: 24
 
     readonly property int spacingXs: 4
     readonly property int spacingSm: 8

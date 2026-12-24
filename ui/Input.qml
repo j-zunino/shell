@@ -13,7 +13,7 @@ TextInput {
     font.pixelSize: Theme.fontSizeXl
     font.family: Theme.font
     color: Theme.fg
-    selectionColor: Theme.opacity(Theme.fg, 0.2)
+    selectionColor: Theme.opacity(Theme.fg, Theme.selectionOpacity)
 
     signal action(string name)
 
@@ -30,7 +30,7 @@ TextInput {
         verticalAlignment: root.verticalAlignment
         font: root.font
         text: root.placeholder
-        color: Theme.opacity(Theme.fg, 0.5)
+        color: Theme.border
         elide: Text.ElideRight
 
         visible: !root.text
