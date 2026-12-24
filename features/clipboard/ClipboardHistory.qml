@@ -4,7 +4,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.config
-import qs.features.picker
 
 Scope {
     id: root
@@ -405,9 +404,7 @@ Scope {
             parsed.push({
                 id: id,
                 title: title,
-                kind: type,
-                key: Matcher.normalize(title),
-                glyph: Icons[type] ?? []
+                kind: type
             });
         }
         return parsed;
