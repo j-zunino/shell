@@ -66,12 +66,8 @@ Scope {
             : text;
     }
 
-    function imageKey(id, title) {
-        return id + "\u0000" + title;
-    }
-
     function imageCacheKey() {
-        return root.imageKey(root.currentId(), root.currentTitle());
+        return root.currentId() + "\u0000" + root.currentTitle();
     }
 
     function imageExtension(title) {

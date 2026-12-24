@@ -13,7 +13,13 @@ Provider {
     prefix: "!"
     icon: Icons.clip
     placeholder: "Search clipboard…"
-    sidepanel: history.previewKind ? previewPanel : null
+    sidepanel: {
+        if (history.previewKind === "image")
+            return imagePreview;
+        if (history.previewKind === "text")
+            return textPreview;
+        return null;
+    }
 
     loading: history.loading
     results: {
@@ -41,38 +47,23 @@ Provider {
     }
 
     Component {
-        id: previewPanel
+        id: textPreview
 
-        Loader {
+        TextPreview {
+            text: history.previewText
+            itemId: history.itemId
             anchors.fill: parent
-            sourceComponent: {
-                if (history.previewKind === "image")
-                    return imagePreview;
-                if (history.previewKind === "text")
-                    return textPreview;
-                return null;
-            }
+        }
+    }
 
-            Component {
-                id: textPreview
+    Component {
+        id: imagePreview
 
-                TextPreview {
-                    text: history.previewText
-                    itemId: history.itemId
-                    anchors.fill: parent
-                }
-            }
-
-            Component {
-                id: imagePreview
-
-                ImagePreview {
-                    source: history.previewImageUrl
-                    loading: history.previewImageLoading
-                    error: history.previewImageError
-                    anchors.fill: parent
-                }
-            }
+        ImagePreview {
+            source: history.previewImageUrl
+            loading: history.previewImageLoading
+            error: history.previewImageError
+            anchors.fill: parent
         }
     }
 }

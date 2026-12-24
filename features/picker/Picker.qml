@@ -157,15 +157,28 @@ Surface {
                 onAccepted: item => root.accept(item)
             }
 
-            Sidepanel {
+            Item {
                 id: sidepanel
 
                 width: root.sidepanelWidth
                 height: contentArea.height
                 visible: root.showSidepanel && root.sidepanelWidth > 0
 
+                Separator {
+                    id: sidepanelSeparator
+
+                    vertical: true
+
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    anchors.left: parent.left
+                }
+
                 Loader {
-                    anchors.fill: parent
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    anchors.left: sidepanelSeparator.right
+                    anchors.right: parent.right
                     active: sidepanel.visible
                     sourceComponent: root.provider?.sidepanel
                 }

@@ -28,10 +28,6 @@ Item {
         list.decrementCurrentIndex();
     }
 
-    function clampCurrentIndex() {
-        list.currentIndex = Math.min(Math.max(list.currentIndex, 0), list.count - 1);
-    }
-
     ListView {
         id: list
 
@@ -52,7 +48,10 @@ Item {
         model: root.items
 
         // Keep the cursor inside a list that just shrank.
-        onCountChanged: root.clampCurrentIndex()
+        onCountChanged: {
+            list.currentIndex = Math.min(
+                Math.max(list.currentIndex, 0), list.count - 1);
+        }
 
         delegate: Loader {
             id: entry
