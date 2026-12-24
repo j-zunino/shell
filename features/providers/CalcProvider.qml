@@ -9,18 +9,11 @@ import qs.features.picker
 Provider {
     id: root
 
-    // Copy the exact value, dropping any approximation suffix (or leading marker).
-    function clipboardValue(text) {
-        const value = String(text).trim();
-        const parts = value.split(/\s*(?:≈|approx\.)\s*/);
-        return parts[0] || parts[1] || value;
-    }
-
     prefix: "="
     icon: Icons.calc
     placeholder: "Calculate…"
-    loading: Calculator.busy
 
+    loading: Calculator.busy
     results: Calculator.result ? [
         {
             id: "calc",
@@ -31,7 +24,6 @@ Provider {
             delegate: resultItem
         }
     ] : []
-
     emptyMessage: {
         if (!root.query.trim())
             return "Type an expression, e.g. 1/3 + 2/5";
@@ -40,9 +32,17 @@ Provider {
         return "";
     }
 
+    // Copy the exact value, dropping an approximation suffix or leading marker.
+    function clipboardValue(text) {
+        const value = String(text).trim();
+        const parts = value.split(/\s*(?:≈|approx\.)\s*/);
+        return parts[0] || parts[1] || value;
+    }
+
     function sync() {
-        if (Calculator.expression !== root.query || Calculator.failed)
-            Calculator.evaluate(root.query);
+        if (Calculator.expression === root.query && !Calculator.failed)
+            return;
+        Calculator.evaluate(root.query);
     }
 
     onQueryChanged: root.sync()

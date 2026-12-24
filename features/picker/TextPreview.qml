@@ -7,6 +7,7 @@ Item {
 
     property string text: ""
     property string itemId: ""
+    property int padding: Theme.spacingMd
 
     function reset() {
         flick.contentY = 0;
@@ -29,21 +30,19 @@ Item {
             id: edit
 
             text: root.text
-
-            width: flick.width
-            padding: Theme.spacingMd
-
             textFormat: Text.PlainText
-            wrapMode: TextEdit.WordWrap // Maybe no-wrap and horizontal scroll
+            wrapMode: TextEdit.WordWrap
             readOnly: true
             selectByMouse: true
             activeFocusOnPress: false
-
             color: Theme.fg
             selectionColor: Theme.opacity(Theme.fg, 0.2)
             selectedTextColor: Theme.fg
             font.pixelSize: Theme.fontSizeBase
-            font.family: Theme.font // Other font?
+            font.family: Theme.font
+
+            width: flick.width
+            padding: root.padding
         }
     }
 

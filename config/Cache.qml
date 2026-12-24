@@ -12,6 +12,7 @@ Singleton {
     property int maxTextEntries: 200
     property int maxImageBytes: 64 * 1024 * 1024
     property int maxImageEntries: 100
+    property int staleTempAge: 5 * 60 * 1000
 
     signal changed(string namespace, string key)
 
@@ -33,7 +34,6 @@ Singleton {
     property var imageClaims: ({})
     property int imageSequence: 0
 
-    // icon index replaces IconCache
     property var iconPaths: ({})
     readonly property var iconPreference: ["/24x24/apps/", "/scalable/apps/", "/32x32/apps/", "/48x48/apps/", "/64x64/apps/", "/128x128/apps/", "/256x256/apps/", "/24x24/", "/scalable/"]
 
@@ -189,6 +189,8 @@ Singleton {
         if (!file)
             return "";
         file.used = Date.now();
+        // Persist access order because startup LRU seeds from file mtime.
+        Quickshell.execDetached(["touch", "--", path]);
         return "file://" + path;
     }
 
@@ -240,10 +242,15 @@ Singleton {
             if (root.imageFiles[path] !== undefined)
                 continue;
             const name = path.slice(path.lastIndexOf("/") + 1);
-            if (name.startsWith(".") || name.endsWith(".tmp"))
+            if (name.startsWith("."))
                 continue;
-            const bytes = Number(fields[1]) || 0;
             const modified = Number(fields[2]) || 0;
+            if (name.endsWith(".tmp")) {
+                if (Date.now() - modified * 1000 > root.staleTempAge)
+                    root.deleteFile(path);
+                continue;
+            }
+            const bytes = Number(fields[1]) || 0;
             root.imageFiles[path] = {
                 bytes: bytes,
                 used: modified * 1000

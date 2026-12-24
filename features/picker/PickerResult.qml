@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import qs.config
 import qs.ui
@@ -7,14 +9,15 @@ PickerEntry {
 
     property string value: ""
     property string result: ""
+    property int verticalPadding: Theme.spacing4Xl
 
-    readonly property int verticalPadding: Theme.spacing4Xl
-
-    implicitHeight: Math.max(valueText.implicitHeight, resultText.implicitHeight) + root.verticalPadding * 2
+    implicitHeight: {
+        const contentHeight = Math.max(
+            valueText.implicitHeight, resultText.implicitHeight);
+        return contentHeight + root.verticalPadding * 2;
+    }
 
     component MathText: Text {
-        width: (row.width - middle.width - row.spacing * 2) / 2
-        height: row.height
         textFormat: Text.PlainText
         wrapMode: Text.NoWrap
         elide: Text.ElideRight
@@ -23,15 +26,18 @@ PickerEntry {
         color: Theme.fg
         font.pixelSize: Theme.fontSize2xl
         font.family: Theme.fontMath
+
+        width: (row.width - middle.width - row.spacing * 2) / 2
+        height: row.height
     }
 
     Row {
         id: row
 
+        spacing: root.padding
         anchors.fill: parent
         anchors.leftMargin: root.padding
         anchors.rightMargin: root.padding
-        spacing: root.padding
 
         MathText {
             id: valueText
@@ -55,7 +61,6 @@ PickerEntry {
 
             Rectangle {
                 color: root.highlighted ? Theme.selectedFill : Theme.bg
-
                 width: glyph.width
                 height: glyph.height
                 anchors.centerIn: parent
@@ -65,7 +70,6 @@ PickerEntry {
 
                     icon: Icons.arrowRight
                     color: Theme.border
-
                     anchors.centerIn: parent
                 }
             }
