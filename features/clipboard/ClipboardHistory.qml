@@ -50,7 +50,7 @@ Scope {
         return root.item?.title ?? "";
     }
 
-    onItemChanged: root.updatePreview()
+    onItemChanged: root.queuePreview()
 
     function refresh() {
         if (root.loading)
@@ -122,9 +122,25 @@ Scope {
         return true;
     }
 
-    function updatePreview() {
+    // Wait for a pause in selection changes before decoding a preview.
+    function queuePreview() {
+        previewTimer.stop();
         root.clearPreview();
 
+        const id = root.currentId();
+        const kind = root.currentKind();
+        if (!id || (!root.isTextItem() && kind !== "image"))
+            return;
+
+        if (root.showCachedPreview())
+            return;
+
+        if (kind === "image")
+            root.previewImageLoading = true;
+        previewTimer.restart();
+    }
+
+    function updatePreview() {
         const id = root.currentId();
         const kind = root.currentKind();
         if (!id || (!root.isTextItem() && kind !== "image"))
@@ -417,6 +433,12 @@ Scope {
             if (root.failed)
                 root.entries = [];
         }
+    }
+
+    Timer {
+        id: previewTimer
+        interval: 100
+        onTriggered: root.updatePreview()
     }
 
     Process {

@@ -34,7 +34,6 @@ Singleton {
     property var imageClaims: ({})
     property int imageSequence: 0
 
-    // icon index replaces IconCache
     property var iconPaths: ({})
     readonly property var iconPreference: ["/24x24/apps/", "/scalable/apps/", "/32x32/apps/", "/48x48/apps/", "/64x64/apps/", "/128x128/apps/", "/256x256/apps/", "/24x24/", "/scalable/"]
 

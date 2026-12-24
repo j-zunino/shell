@@ -15,11 +15,9 @@ Scope {
     // Fraction of the picker width used by the sidepanel.
     property real sidepanelWidth: PickerStyle.sidepanelWidth
 
-    // Set by the picker
     property string query: ""           // input without the provider prefix
     property var currentItem: null
 
-    // Set by the provider
     property bool loading: false
     // Entries: { id, title, key, icon?, glyph?, delegate?, ... }. `key` must be
     // Matcher.normalize'd; `delegate` is an optional Component following

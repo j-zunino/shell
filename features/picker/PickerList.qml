@@ -3,8 +3,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.ui
 
-// Result list: renders provider entries, keeps the cursor valid, and forwards
-// entry activation back to the picker.
 Item {
     id: root
 
@@ -12,6 +10,7 @@ Item {
     property int padding: PickerStyle.listPadding
 
     readonly property var currentItem: root.items[list.currentIndex] ?? null
+    readonly property var emptyGlyph: []
 
     signal accepted(var item)
 
@@ -20,12 +19,30 @@ Item {
         list.contentY = -root.padding;
     }
 
+    // Keep rows stable while results change; delegates read by index so query
+    // updates do not recreate list items.
+    function syncRows() {
+        const count = root.items?.length ?? 0;
+        if (rows.count > count) {
+            rows.remove(count, rows.count - count);
+            return;
+        }
+        for (let i = rows.count; i < count; i++)
+            rows.append({});
+    }
+
+    onItemsChanged: root.syncRows()
+
     function next() {
         list.incrementCurrentIndex();
     }
 
     function previous() {
         list.decrementCurrentIndex();
+    }
+
+    ListModel {
+        id: rows
     }
 
     ListView {
@@ -45,7 +62,7 @@ Item {
         preferredHighlightBegin: list.topMargin
         preferredHighlightEnd: height - list.bottomMargin
 
-        model: root.items
+        model: rows
 
         // Keep the cursor inside a list that just shrank.
         onCountChanged: {
@@ -54,44 +71,44 @@ Item {
         }
 
         delegate: Loader {
-            id: entry
+            id: delegate
 
-            required property var modelData
             required property int index
 
+            readonly property var modelData: root.items[delegate.index] ?? ({})
             readonly property bool selected: ListView.isCurrentItem
 
             width: {
                 const view = ListView.view;
                 return view.width - view.leftMargin - view.rightMargin;
             }
-            height: entry.implicitHeight
+            height: delegate.implicitHeight
 
-            sourceComponent: entry.modelData.delegate ?? defaultItem
+            sourceComponent: delegate.modelData.delegate ?? defaultItem
 
             Binding {
-                target: entry.item
+                target: delegate.item
                 property: "modelData"
-                value: entry.modelData
-                when: entry.item !== null
+                value: delegate.modelData
+                when: delegate.item !== null
             }
 
             Binding {
-                target: entry.item
+                target: delegate.item
                 property: "selected"
-                value: entry.selected
-                when: entry.item !== null
+                value: delegate.selected
+                when: delegate.item !== null
             }
 
             Connections {
-                target: entry.item
+                target: delegate.item
 
                 function onClicked() {
-                    list.currentIndex = entry.index;
+                    list.currentIndex = delegate.index;
                 }
 
                 function onActivated() {
-                    root.accepted(entry.modelData);
+                    root.accepted(delegate.modelData);
                 }
             }
         }
@@ -106,7 +123,7 @@ Item {
 
         PickerItem {
             icon: modelData.icon ?? ""
-            glyph: modelData.glyph ?? []
+            glyph: modelData.glyph ?? root.emptyGlyph
             title: modelData.title ?? ""
         }
     }

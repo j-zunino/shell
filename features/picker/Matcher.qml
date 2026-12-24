@@ -2,7 +2,6 @@ pragma Singleton
 
 import Quickshell
 
-// Case- and diacritic-insensitive subsequence matcher for picker results.
 Singleton {
     id: root
 
@@ -16,20 +15,22 @@ Singleton {
         return table;
     }
 
-    // Folds case and strips diacritics. Providers must normalize their item
-    // `key` once so matching never re-normalizes entries per keystroke.
+    // Providers must normalize item keys once so matching never re-normalizes
+    // entries per keystroke.
     function normalize(text) {
         const lowered = String(text ?? "").toLowerCase();
+        if (!/[^\x00-\x7f]/.test(lowered))
+            return lowered;
         if (typeof lowered.normalize !== "function")
             return lowered;
 
         return lowered.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     }
 
-    // Returns -1 when `token` (prepared char codes) is not a subsequence of
-    // `text`, otherwise a relevance score. Char codes avoid allocating a
-    // substring per character on Qt's JS engine.
-    function scoreToken(token, text) {
+    // Returns -1 when `token` (split into characters) is not a subsequence of
+    // `text`, otherwise a relevance score. Native indexOf skips non-matching
+    // characters faster than scanning them in JS.
+    function scoreToken(token, text, boundary) {
         const WEIGHT_MATCH = 1;
         const WEIGHT_CONSECUTIVE = 6;
         const WEIGHT_START = 8;
@@ -43,9 +44,10 @@ Singleton {
         let last = -2;
         let first = -1;
 
-        for (let i = 0; i < text.length && matched < length; i++) {
-            if (text.charCodeAt(i) !== token[matched])
-                continue;
+        while (matched < length) {
+            const i = text.indexOf(token[matched], last + 1);
+            if (i < 0)
+                return -1;
 
             if (first < 0)
                 first = i;
@@ -57,16 +59,13 @@ Singleton {
                 score += WEIGHT_START;
             } else {
                 const previous = text.charCodeAt(i - 1);
-                if (previous < 128 && root.boundary[previous] === 1)
+                if (previous < 128 && boundary[previous] === 1)
                     score += WEIGHT_BOUNDARY;
             }
 
             last = i;
             matched++;
         }
-
-        if (matched < length)
-            return -1;
 
         const gap = last - first + 1 - length;
         return score - Math.min(MAX_GAP_PENALTY, Math.floor(gap * GAP_PENALTY));
@@ -82,13 +81,8 @@ Singleton {
         if (!query)
             return items.slice(0, max);
 
-        const tokens = [];
-        for (const part of query.split(/\s+/)) {
-            const codes = [];
-            for (let i = 0; i < part.length; i++)
-                codes.push(part.charCodeAt(i));
-            tokens.push(codes);
-        }
+        const tokens = query.split(/\s+/).map(part => part.split(""));
+        const boundary = root.boundary;
 
         // Parallel arrays avoid one object allocation per match, which
         // dominates filter cost on large result sets.
@@ -99,7 +93,7 @@ Singleton {
             let total = 0;
             let matched = true;
             for (let t = 0; t < tokens.length; t++) {
-                const score = root.scoreToken(tokens[t], key);
+                const score = root.scoreToken(tokens[t], key, boundary);
                 if (score < 0) {
                     matched = false;
                     break;
