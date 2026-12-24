@@ -4,7 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Text lives in memory; images are files under cacheRoot so they persist across restarts.
+// Text lives in memory; preview images are temporary files under cacheRoot.
 Singleton {
     id: root
 
@@ -13,14 +13,24 @@ Singleton {
     property int maxImageBytes: 64 * 1024 * 1024
     property int maxImageEntries: 100
     property int staleTempAge: 5 * 60 * 1000
+    property bool cacheReady: false
 
     signal changed(string namespace, string key)
 
-    readonly property string cacheRoot: {
+    readonly property string runtimeDir: {
+        const runtime = Quickshell.env("XDG_RUNTIME_DIR");
+        return runtime ? String(runtime).replace(/\/+$/, "") : "";
+    }
+    readonly property bool imagesEnabled: root.runtimeDir !== ""
+    readonly property string cacheRoot: root.runtimeDir ? root.runtimeDir + "/quickshell/cache" : ""
+    readonly property string legacyCacheRoot: {
         const cacheHome = Quickshell.env("XDG_CACHE_HOME");
         const home = Quickshell.env("HOME");
-        const base = cacheHome ? String(cacheHome) : String(home || ".") + "/.cache";
-        return base.replace(/\/+$/, "") + "/quickshell/cache";
+        if (cacheHome)
+            return String(cacheHome).replace(/\/+$/, "") + "/quickshell/cache";
+        if (home)
+            return String(home).replace(/\/+$/, "") + "/.cache/quickshell/cache";
+        return "";
     }
 
     // text: { [namespace\0key]: { namespace, key, value, bytes, used } }
@@ -118,6 +128,8 @@ Singleton {
     }
 
     function namespaceDir(namespace) {
+        if (!root.cacheRoot)
+            return "";
         const segment = String(namespace).replace(/[^A-Za-z0-9._-]/g, "_") || "default";
         return root.cacheRoot + "/" + segment;
     }
@@ -136,6 +148,8 @@ Singleton {
     // Pure path builder. Callers create the directory, write a temp file in it and rename over
     // this path before calling commitImage.
     function imagePath(namespace, key, ext) {
+        if (!root.imagesEnabled)
+            return "";
         const directory = root.namespaceDir(namespace);
         const suffix = String(ext || "png").replace(/[^A-Za-z0-9]/g, "") || "png";
         return directory + "/" + root.imageBase(namespace, key) + "." + suffix;
@@ -182,6 +196,8 @@ Singleton {
     }
 
     function imageUrl(namespace, key) {
+        if (!root.imagesEnabled)
+            return "";
         const path = root.imageByBase[root.imageBase(namespace, key)];
         if (!path)
             return "";
@@ -232,6 +248,8 @@ Singleton {
     }
 
     function loadImages(output) {
+        if (!root.imagesEnabled)
+            return;
         for (const line of output.split("\n")) {
             if (!line)
                 continue;
@@ -299,11 +317,13 @@ Singleton {
             }
         }
 
-        const directory = root.namespaceDir(namespace) + "/";
-        for (const path of Object.keys(root.imageFiles)) {
-            if (path.startsWith(directory)) {
-                root.deleteImage(path);
-                removed = true;
+        if (root.imagesEnabled) {
+            const directory = root.namespaceDir(namespace) + "/";
+            for (const path of Object.keys(root.imageFiles)) {
+                if (path.startsWith(directory)) {
+                    root.deleteImage(path);
+                    removed = true;
+                }
             }
         }
         for (const base of Object.keys(root.imageClaims)) {
@@ -352,6 +372,19 @@ Singleton {
 
     Process {
         running: true
+        command: [
+            "sh",
+            "-c",
+            'if [ -n "$1" ]; then umask 077; rm -rf -- "$1" && mkdir -p -- "$1" || exit 1; fi; if [ -n "$2" ]; then rm -rf -- "$2"; fi',
+            "sh",
+            root.cacheRoot,
+            root.legacyCacheRoot
+        ]
+        onExited: root.cacheReady = true
+    }
+
+    Process {
+        running: root.cacheReady && root.imagesEnabled
         command: ["sh", "-c", "d=\"$1\"; [ -d \"$d\" ] || exit 0; find \"$d\" -type f -printf '%p\\t%s\\t%T@\\n' 2>/dev/null", "sh", root.cacheRoot]
         stdout: StdioCollector {
             waitForEnd: true

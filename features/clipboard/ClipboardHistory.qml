@@ -29,7 +29,7 @@ Scope {
     readonly property string previewKind: {
         const kind = root.currentKind();
         if (kind === "image")
-            return "image";
+            return Cache.imagesEnabled ? "image" : "";
         if (kind === "text" || kind === "link")
             return "text";
         return "";
@@ -137,7 +137,7 @@ Scope {
 
         const id = root.currentId();
         const kind = root.currentKind();
-        if (!id || (!root.isTextItem() && kind !== "image"))
+        if (!id || (!root.isTextItem() && (kind !== "image" || !Cache.imagesEnabled)))
             return;
 
         if (root.showCachedPreview())
@@ -151,7 +151,7 @@ Scope {
     function updatePreview() {
         const id = root.currentId();
         const kind = root.currentKind();
-        if (!id || (!root.isTextItem() && kind !== "image"))
+        if (!id || (!root.isTextItem() && (kind !== "image" || !Cache.imagesEnabled)))
             return;
 
         if (root.showCachedPreview())
@@ -176,7 +176,7 @@ Scope {
     }
 
     function ensureImageDecode(id) {
-        if (root.decodingId)
+        if (root.decodingId || !Cache.imagesEnabled)
             return;
         const key = root.imageCacheKey();
         if (Cache.claimImage("clipboard", key)) {
@@ -222,7 +222,7 @@ Scope {
         decode.command = [
             "sh",
             "-c",
-            'if mkdir -p "$1" && cliphist decode "$4" > "$3" && mv "$3" "$2"; then stat -c %s "$2"; else rm -f "$3"; exit 1; fi',
+            'umask 077; if mkdir -p "$1" && cliphist decode "$4" > "$3" && mv "$3" "$2"; then stat -c %s "$2"; else rm -f "$3"; exit 1; fi',
             "sh",
             directory,
             path,
@@ -234,7 +234,7 @@ Scope {
 
     function continuePreview() {
         const id = root.currentId();
-        if (!id || (!root.isTextItem() && root.currentKind() !== "image"))
+        if (!id || (!root.isTextItem() && (root.currentKind() !== "image" || !Cache.imagesEnabled)))
             return;
 
         if (root.showCachedPreview())
