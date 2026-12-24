@@ -169,25 +169,17 @@ Scope {
     function ensureTextDecode(id) {
         if (root.decodingId)
             return;
-        const key = root.textCacheKey();
-        if (!Cache.claimText("clipboard", key))
-            return;
-        root.startTextDecode(id, key);
+        root.startTextDecode(id, root.textCacheKey());
     }
 
     function ensureImageDecode(id) {
         if (root.decodingId || !Cache.imagesEnabled)
             return;
         const key = root.imageCacheKey();
-        if (Cache.claimImage("clipboard", key)) {
-            root.startImageDecode(id, key);
-            return;
-        }
-
         if (root.showCachedPreview())
             return;
         if (root.isCurrent(id, "image", key))
-            root.showImageError("Can't preview image");
+            root.startImageDecode(id, key);
     }
 
     function resetDecode(kind, id, epoch) {
@@ -277,7 +269,6 @@ Scope {
 
         // The history was reset while this decode was running; the id may now mean another entry.
         if (decode.epoch !== root.decodeEpoch) {
-            Cache.releaseText("clipboard", key);
             root.continuePreview();
             return;
         }
@@ -301,7 +292,6 @@ Scope {
         root.decodingId = "";
 
         if (decode.epoch !== root.decodeEpoch) {
-            Cache.releaseImage("clipboard", key);
             Cache.deleteFile(path);
             root.continuePreview();
             return;
@@ -331,7 +321,6 @@ Scope {
     }
 
     function rejectImageDecode(id, key, path, message) {
-        Cache.releaseImage("clipboard", key);
         Cache.deleteFile(path);
         if (root.isCurrent(id, "image", key))
             root.showImageError(message);
@@ -360,13 +349,11 @@ Scope {
                 root.rejectImageDecode(id, key, path, "Can't preview image");
                 return;
             }
-            Cache.releaseImage("clipboard", key);
             Cache.deleteFile(path);
             root.continuePreview();
             return;
         }
 
-        Cache.releaseText("clipboard", key);
         if (!stale && root.isCurrent(id, "text", key)) {
             root.previewText = "";
             return;

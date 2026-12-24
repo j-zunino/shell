@@ -35,13 +35,11 @@ Singleton {
 
     // text: { [namespace\0key]: { namespace, key, value, bytes, used } }
     property var textEntries: ({})
-    property var textClaims: ({})
     property int textSequence: 0
 
     // images: path -> { bytes, used }; imageByBase: filename base -> path
     property var imageFiles: ({})
     property var imageByBase: ({})
-    property var imageClaims: ({})
     property int imageSequence: 0
 
     property var iconPaths: ({})
@@ -70,7 +68,6 @@ Singleton {
     function putText(namespace, key, text) {
         const value = String(text);
         const id = root.entryKey(namespace, key);
-        delete root.textClaims[id];
 
         const bytes = root.textCost(value);
         if (bytes > root.maxTextBytes || root.maxTextEntries <= 0)
@@ -85,20 +82,6 @@ Singleton {
         };
         root.evictText();
         root.changed(namespace, key);
-    }
-
-    function claimText(namespace, key) {
-        const id = root.entryKey(namespace, key);
-        if (root.textEntries[id] !== undefined || root.textClaims[id] !== undefined)
-            return false;
-        root.textClaims[id] = {
-            namespace: namespace
-        };
-        return true;
-    }
-
-    function releaseText(namespace, key) {
-        delete root.textClaims[root.entryKey(namespace, key)];
     }
 
     function evictText() {
@@ -155,23 +138,8 @@ Singleton {
         return directory + "/" + root.imageBase(namespace, key) + "." + suffix;
     }
 
-    function claimImage(namespace, key) {
-        const base = root.imageBase(namespace, key);
-        if (root.imageByBase[base] !== undefined || root.imageClaims[base] !== undefined)
-            return false;
-        root.imageClaims[base] = {
-            namespace: namespace
-        };
-        return true;
-    }
-
-    function releaseImage(namespace, key) {
-        delete root.imageClaims[root.imageBase(namespace, key)];
-    }
-
     function commitImage(namespace, key, path, bytes) {
         const base = root.imageBase(namespace, key);
-        delete root.imageClaims[base];
 
         const previous = root.imageByBase[base];
         if (previous && previous !== path)
@@ -234,8 +202,6 @@ Singleton {
         while (paths.length > 0 && (paths.length > root.maxImageEntries || totalBytes > root.maxImageBytes)) {
             let oldest = "";
             for (const path of paths) {
-                if (root.imageClaims[root.baseFromPath(path)] !== undefined)
-                    continue;
                 if (!oldest || root.imageFiles[path].used < root.imageFiles[oldest].used)
                     oldest = path;
             }
@@ -285,13 +251,8 @@ Singleton {
             delete root.textEntries[id];
             removed = true;
         }
-        if (root.textClaims[id] !== undefined) {
-            delete root.textClaims[id];
-            removed = true;
-        }
 
         const base = root.imageBase(namespace, key);
-        delete root.imageClaims[base];
         const path = root.imageByBase[base];
         if (path) {
             root.deleteImage(path);
@@ -310,12 +271,6 @@ Singleton {
                 removed = true;
             }
         }
-        for (const id of Object.keys(root.textClaims)) {
-            if (root.textClaims[id].namespace === namespace) {
-                delete root.textClaims[id];
-                removed = true;
-            }
-        }
 
         if (root.imagesEnabled) {
             const directory = root.namespaceDir(namespace) + "/";
@@ -324,12 +279,6 @@ Singleton {
                     root.deleteImage(path);
                     removed = true;
                 }
-            }
-        }
-        for (const base of Object.keys(root.imageClaims)) {
-            if (root.imageClaims[base].namespace === namespace) {
-                delete root.imageClaims[base];
-                removed = true;
             }
         }
 
