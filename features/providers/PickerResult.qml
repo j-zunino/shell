@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.config
+import qs.features.picker
 import qs.ui
 
 PickerEntry {
