@@ -32,10 +32,13 @@ Provider {
         return "";
     }
 
-    // Copy the exact value, dropping an approximation suffix or leading marker.
+    // Copy one exact value from "a = b" or "a ≈ b", keeping equation solutions like "x = 2" whole.
     function clipboardValue(text) {
         const value = String(text).trim();
-        const parts = value.split(/\s*(?:≈|approx\.)\s*/);
+        const equation = value.match(/^(.*?)\s*(?:=|≈|approx\.)/);
+        if (equation && /^[^\d\s()+\-*/^.,][^\s()+\-*/^.,]*$/.test(equation[1].trim()))
+            return value;
+        const parts = value.split(/\s*(?:=|≈|approx\.)\s*/);
         return parts[0] || parts[1] || value;
     }
 
