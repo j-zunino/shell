@@ -92,8 +92,8 @@ Surface {
     }
 
     onTextChanged: listArea.resetPosition()
-    onProviderChanged: root.provider?.selected()
-    Component.onCompleted: root.provider?.selected()
+    onProviderChanged: root.provider?.entered()
+    Component.onCompleted: root.provider?.entered()
 
     Binding {
         target: root.provider

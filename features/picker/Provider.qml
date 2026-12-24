@@ -24,6 +24,6 @@ Scope {
     // PickerEntry's interface. Extra fields stay provider-specific.
     property var results: []
 
-    signal selected
+    signal entered
     signal activated(var item)
 }

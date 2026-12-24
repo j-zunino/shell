@@ -44,7 +44,7 @@ Provider {
         return history.entries.length ? "" : "Clipboard history is empty";
     }
 
-    onSelected: history.refresh()
+    onEntered: history.refresh()
     onActivated: item => Clipboard.copyEntry(item?.id)
 
     ClipboardHistory {

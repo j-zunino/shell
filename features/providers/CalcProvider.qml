@@ -48,7 +48,7 @@ Provider {
     }
 
     onQueryChanged: root.sync()
-    onSelected: root.sync()
+    onEntered: root.sync()
     onActivated: item => Clipboard.copy(item.value)
 
     Component {

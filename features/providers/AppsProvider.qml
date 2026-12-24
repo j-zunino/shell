@@ -30,7 +30,7 @@ Provider {
             }));
     }
 
-    onSelected: {
+    onEntered: {
         if (!root.built)
             root.rebuild();
     }
