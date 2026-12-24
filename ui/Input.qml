@@ -30,7 +30,7 @@ TextInput {
         verticalAlignment: root.verticalAlignment
         font: root.font
         text: root.placeholder
-        color: Theme.border
+        color: Theme.opacity(Theme.fg, Theme.borderOpacity)
         elide: Text.ElideRight
 
         visible: !root.text
