@@ -19,15 +19,6 @@ Singleton {
     }
     readonly property bool imagesEnabled: root.runtimeDir !== ""
     readonly property string cacheRoot: root.runtimeDir ? root.runtimeDir + "/quickshell/cache" : ""
-    readonly property string legacyCacheRoot: {
-        const cacheHome = Quickshell.env("XDG_CACHE_HOME");
-        const home = Quickshell.env("HOME");
-        if (cacheHome)
-            return String(cacheHome).replace(/\/+$/, "") + "/quickshell/cache";
-        if (home)
-            return String(home).replace(/\/+$/, "") + "/.cache/quickshell/cache";
-        return "";
-    }
 
     // text: { [namespace\0key]: { namespace, key, value, bytes, used } }
     property var textEntries: ({})
@@ -222,10 +213,9 @@ Singleton {
         command: [
             "sh",
             "-c",
-            'if [ -n "$1" ]; then umask 077; rm -rf -- "$1" && mkdir -p -- "$1" || exit 1; fi; if [ -n "$2" ]; then rm -rf -- "$2"; fi',
+            'if [ -n "$1" ]; then umask 077; rm -rf -- "$1" && mkdir -p -- "$1" || exit 1; fi',
             "sh",
-            root.cacheRoot,
-            root.legacyCacheRoot
+            root.cacheRoot
         ]
     }
 }
