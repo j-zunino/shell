@@ -20,6 +20,10 @@ Singleton {
         return /(?:^|[^A-Za-z0-9_])(?:command|load|export|save|plot)(?![A-Za-z0-9_])/i.test(String(expr ?? ""));
     }
 
+    function plainNumber(text) {
+        return /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(String(text).trim());
+    }
+
     function evaluate(expr) {
         const value = String(expr ?? "");
         root.expression = value;
@@ -129,7 +133,14 @@ Singleton {
     function apply(expr, output) {
         const parsed = root.parse(output);
         const input = String(expr);
-        if (!parsed || !parsed.result || parsed.result.replace(/\s+/g, "") === input.replace(/\s+/g, "")) {
+        if (!parsed || !parsed.result) {
+            root.fail();
+            return false;
+        }
+
+        const normalizedInput = input.replace(/\s+/g, "");
+        const normalizedResult = parsed.result.replace(/\s+/g, "");
+        if (normalizedResult === normalizedInput && !root.plainNumber(input)) {
             root.fail();
             return false;
         }
