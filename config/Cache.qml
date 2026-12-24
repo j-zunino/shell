@@ -12,8 +12,6 @@ Singleton {
     property int maxTextEntries: 200
     property int maxImageBytes: 64 * 1024 * 1024
     property int maxImageEntries: 100
-    property int staleTempAge: 5 * 60 * 1000
-    property bool cacheReady: false
 
     signal changed(string namespace, string key)
 
@@ -173,8 +171,6 @@ Singleton {
         if (!file)
             return "";
         file.used = Date.now();
-        // Persist access order because startup LRU seeds from file mtime.
-        Quickshell.execDetached(["touch", "--", path]);
         return "file://" + path;
     }
 
@@ -211,37 +207,6 @@ Singleton {
             root.deleteImage(oldest);
             paths.splice(paths.indexOf(oldest), 1);
         }
-    }
-
-    function loadImages(output) {
-        if (!root.imagesEnabled)
-            return;
-        for (const line of output.split("\n")) {
-            if (!line)
-                continue;
-            const fields = line.split("\t");
-            if (fields.length < 3)
-                continue;
-            const path = fields[0];
-            if (root.imageFiles[path] !== undefined)
-                continue;
-            const name = path.slice(path.lastIndexOf("/") + 1);
-            if (name.startsWith("."))
-                continue;
-            const modified = Number(fields[2]) || 0;
-            if (name.endsWith(".tmp")) {
-                if (Date.now() - modified * 1000 > root.staleTempAge)
-                    root.deleteFile(path);
-                continue;
-            }
-            const bytes = Number(fields[1]) || 0;
-            root.imageFiles[path] = {
-                bytes: bytes,
-                used: modified * 1000
-            };
-            root.imageByBase[root.baseFromPath(path)] = path;
-        }
-        root.evictImages();
     }
 
     function remove(namespace, key) {
@@ -329,15 +294,5 @@ Singleton {
             root.cacheRoot,
             root.legacyCacheRoot
         ]
-        onExited: root.cacheReady = true
-    }
-
-    Process {
-        running: root.cacheReady && root.imagesEnabled
-        command: ["sh", "-c", "d=\"$1\"; [ -d \"$d\" ] || exit 0; find \"$d\" -type f -printf '%p\\t%s\\t%T@\\n' 2>/dev/null", "sh", root.cacheRoot]
-        stdout: StdioCollector {
-            waitForEnd: true
-            onStreamFinished: root.loadImages(text)
-        }
     }
 }
