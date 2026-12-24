@@ -76,6 +76,13 @@ Surface {
             root.accept(root.currentItem);
             return;
         }
+        if (name === "copy") {
+            if (root.input.selectedText)
+                root.input.copy();
+            else
+                previewLoader.item?.copySelection?.();
+            return;
+        }
         if (name === "next") {
             listArea.next();
             return;
@@ -175,6 +182,8 @@ Surface {
                 }
 
                 Loader {
+                    id: previewLoader
+
                     anchors.top: parent.top
                     anchors.bottom: parent.bottom
                     anchors.left: sidepanelSeparator.right

@@ -13,6 +13,7 @@ Singleton {
                 "Tab": "accept",
                 "Down": "next",
                 "Up": "prev",
+                "Ctrl+C": "copy",
                 "Ctrl+J": "next",
                 "Ctrl+K": "prev"
             }

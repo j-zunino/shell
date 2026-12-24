@@ -17,6 +17,11 @@ Item {
     onTextChanged: root.reset()
     onItemIdChanged: root.reset()
 
+    function copySelection() {
+        if (edit.selectedText)
+            edit.copy();
+    }
+
     Flickable {
         id: flick
 
