@@ -3,7 +3,6 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.config
 
 Singleton {
     id: root
@@ -44,13 +43,6 @@ Singleton {
             return;
         }
 
-        const cached = Cache.getText("calc", value);
-        if (cached !== undefined) {
-            root.cancel();
-            root.apply(value, cached);
-            return;
-        }
-
         debounce.restart();
     }
 
@@ -65,13 +57,6 @@ Singleton {
         const expr = root.expression;
         if (!expr.trim())
             return;
-
-        const cached = Cache.getText("calc", expr);
-        if (cached !== undefined) {
-            root.cancel();
-            root.apply(expr, cached);
-            return;
-        }
 
         if (proc.running) {
             proc.retry = true;
@@ -170,8 +155,7 @@ Singleton {
             return;
         }
 
-        if (root.apply(proc.expr, proc.output))
-            Cache.putText("calc", proc.expr, proc.output);
+        root.apply(proc.expr, proc.output);
     }
 
     Timer {
