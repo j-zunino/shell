@@ -130,34 +130,38 @@ Scope {
         return true;
     }
 
+    // Returns the current item's id when a preview can be decoded, or "" when it
+    // is not previewable or was already shown from cache.
+    function targetPreview() {
+        const id = root.currentId();
+        const kind = root.currentKind();
+        if (!id || (!root.isTextItem() && (kind !== "image" || !Cache.imagesEnabled)))
+            return "";
+        if (root.showCachedPreview())
+            return "";
+        return id;
+    }
+
     // Wait for a pause in selection changes before decoding a preview.
     function queuePreview() {
         previewTimer.stop();
         root.clearPreview();
 
-        const id = root.currentId();
-        const kind = root.currentKind();
-        if (!id || (!root.isTextItem() && (kind !== "image" || !Cache.imagesEnabled)))
+        const id = root.targetPreview();
+        if (!id)
             return;
 
-        if (root.showCachedPreview())
-            return;
-
-        if (kind === "image")
+        if (root.currentKind() === "image")
             root.previewImageLoading = true;
         previewTimer.restart();
     }
 
     function updatePreview() {
-        const id = root.currentId();
-        const kind = root.currentKind();
-        if (!id || (!root.isTextItem() && (kind !== "image" || !Cache.imagesEnabled)))
+        const id = root.targetPreview();
+        if (!id)
             return;
 
-        if (root.showCachedPreview())
-            return;
-
-        if (kind === "image") {
+        if (root.currentKind() === "image") {
             root.previewImageLoading = true;
             root.ensureImageDecode(id);
             return;
@@ -225,11 +229,8 @@ Scope {
     }
 
     function continuePreview() {
-        const id = root.currentId();
-        if (!id || (!root.isTextItem() && (root.currentKind() !== "image" || !Cache.imagesEnabled)))
-            return;
-
-        if (root.showCachedPreview())
+        const id = root.targetPreview();
+        if (!id)
             return;
 
         Qt.callLater(() => {
