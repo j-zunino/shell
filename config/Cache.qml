@@ -13,8 +13,6 @@ Singleton {
     property int maxImageBytes: 64 * 1024 * 1024
     property int maxImageEntries: 100
 
-    signal changed(string namespace, string key)
-
     readonly property string runtimeDir: {
         const runtime = Quickshell.env("XDG_RUNTIME_DIR");
         return runtime ? String(runtime).replace(/\/+$/, "") : "";
@@ -79,7 +77,6 @@ Singleton {
             used: ++root.textSequence
         };
         root.evictText();
-        root.changed(namespace, key);
     }
 
     function evictText() {
@@ -158,7 +155,6 @@ Singleton {
         };
         root.imageByBase[base] = path;
         root.evictImages();
-        root.changed(namespace, key);
     }
 
     function imageUrl(namespace, key) {
@@ -209,46 +205,19 @@ Singleton {
         }
     }
 
-    function remove(namespace, key) {
-        let removed = false;
-        const id = root.entryKey(namespace, key);
-        if (root.textEntries[id] !== undefined) {
-            delete root.textEntries[id];
-            removed = true;
-        }
-
-        const base = root.imageBase(namespace, key);
-        const path = root.imageByBase[base];
-        if (path) {
-            root.deleteImage(path);
-            removed = true;
-        }
-
-        if (removed)
-            root.changed(namespace, key);
-    }
-
     function clear(namespace) {
-        let removed = false;
         for (const id of Object.keys(root.textEntries)) {
-            if (root.textEntries[id].namespace === namespace) {
+            if (root.textEntries[id].namespace === namespace)
                 delete root.textEntries[id];
-                removed = true;
-            }
         }
 
         if (root.imagesEnabled) {
             const directory = root.namespaceDir(namespace) + "/";
             for (const path of Object.keys(root.imageFiles)) {
-                if (path.startsWith(directory)) {
+                if (path.startsWith(directory))
                     root.deleteImage(path);
-                    removed = true;
-                }
             }
         }
-
-        if (removed)
-            root.changed(namespace, "");
     }
 
     function rankIcon(path) {
