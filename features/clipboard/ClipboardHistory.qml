@@ -57,6 +57,10 @@ Scope {
             return;
         root.refreshed = true;
         watcher.running = true;
+        list.output = "";
+        list.streamDone = false;
+        list.exited = false;
+        list.exitCode = 0;
         list.running = true;
     }
 
@@ -411,6 +415,22 @@ Scope {
         return parsed;
     }
 
+    function completeList() {
+        if (!list.exited || !list.streamDone)
+            return;
+
+        root.failed = list.exitCode !== 0;
+        if (root.failed) {
+            root.entries = [];
+            return;
+        }
+
+        const next = root.parse(list.output);
+        if (root.historyReset(root.entries, next))
+            root.resetClipboardCache();
+        root.entries = next;
+    }
+
     Process {
         id: watcher
         command: ["pgrep", "-x", "wl-paste"]
@@ -420,18 +440,22 @@ Scope {
     Process {
         id: list
         command: ["cliphist", "list"]
+        property string output: ""
+        property bool streamDone: false
+        property bool exited: false
+        property int exitCode: 0
         stdout: StdioCollector {
+            waitForEnd: true
             onStreamFinished: {
-                const next = root.parse(text);
-                if (root.historyReset(root.entries, next))
-                    root.resetClipboardCache();
-                root.entries = next;
+                list.output = text;
+                list.streamDone = true;
+                root.completeList();
             }
         }
         onExited: code => {
-            root.failed = code !== 0;
-            if (root.failed)
-                root.entries = [];
+            list.exited = true;
+            list.exitCode = code;
+            root.completeList();
         }
     }
 
