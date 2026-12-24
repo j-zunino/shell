@@ -11,7 +11,6 @@ Singleton {
     property string formatted: ""
     property string result: ""
     property bool failed: false
-    property int requestId: 0
     readonly property bool busy: debounce.running || proc.running
 
     // qalc functions that run commands or touch files must not reach the process.
@@ -29,16 +28,14 @@ Singleton {
         root.formatted = "";
         root.result = "";
         root.failed = false;
-        root.requestId += 1;
-        proc.retry = false;
 
         if (!value.trim()) {
-            root.cancel();
+            debounce.stop();
             return;
         }
 
         if (root.blocked(value)) {
-            root.cancel();
+            debounce.stop();
             root.fail();
             return;
         }
@@ -46,23 +43,12 @@ Singleton {
         debounce.restart();
     }
 
-    function cancel() {
-        debounce.stop();
-        proc.retry = false;
-        if (proc.running)
-            proc.running = false;
-    }
-
     function trigger() {
         const expr = root.expression;
-        if (!expr.trim())
+        if (!expr.trim() || root.blocked(expr))
             return;
-
-        if (proc.running) {
-            proc.retry = true;
-            proc.running = false;
+        if (proc.running)
             return;
-        }
 
         root.start(expr);
     }
@@ -72,13 +58,11 @@ Singleton {
             root.fail();
             return;
         }
-        proc.runId = root.requestId;
         proc.expr = expr;
         proc.output = "";
         proc.streamDone = false;
         proc.exited = false;
         proc.exitCode = 0;
-        proc.retry = false;
         proc.command = ["qalc", "-s", "mulsign 1; fractions dual", "-m", "2000", "--", expr];
         proc.running = true;
     }
@@ -140,15 +124,11 @@ Singleton {
         if (!proc.exited || !proc.streamDone)
             return;
 
-        if (proc.retry) {
-            proc.retry = false;
-            if (!debounce.running)
-                root.trigger();
+        if (proc.expr !== root.expression) {
+            debounce.stop();
+            root.trigger();
             return;
         }
-
-        if (proc.runId !== root.requestId)
-            return;
 
         if (proc.exitCode !== 0) {
             root.fail();
@@ -169,12 +149,10 @@ Singleton {
         id: proc
 
         property string expr: ""
-        property int runId: 0
         property string output: ""
         property bool streamDone: false
         property bool exited: false
         property int exitCode: 0
-        property bool retry: false
 
         stdout: StdioCollector {
             waitForEnd: true
@@ -193,7 +171,7 @@ Singleton {
 
         onRunningChanged: {
             // A failed start never emits exited; treat it as a failed evaluation.
-            if (!running && !proc.exited && !proc.streamDone && !proc.retry && proc.runId === root.requestId)
+            if (!running && !proc.exited && !proc.streamDone && proc.expr === root.expression)
                 root.fail();
         }
     }
