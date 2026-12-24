@@ -15,6 +15,11 @@ Singleton {
     property int requestId: 0
     readonly property bool busy: debounce.running || proc.running
 
+    // qalc functions that run commands or touch files must not reach the process.
+    function blocked(expr) {
+        return /(?:^|[^A-Za-z0-9_])(?:command|load|export|save|plot)(?![A-Za-z0-9_])/i.test(String(expr ?? ""));
+    }
+
     function evaluate(expr) {
         const value = String(expr ?? "");
         root.expression = value;
@@ -26,6 +31,12 @@ Singleton {
 
         if (!value.trim()) {
             root.cancel();
+            return;
+        }
+
+        if (root.blocked(value)) {
+            root.cancel();
+            root.fail();
             return;
         }
 
@@ -68,6 +79,10 @@ Singleton {
     }
 
     function start(expr) {
+        if (root.blocked(expr)) {
+            root.fail();
+            return;
+        }
         proc.runId = root.requestId;
         proc.expr = expr;
         proc.output = "";
