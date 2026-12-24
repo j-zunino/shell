@@ -15,7 +15,7 @@ Singleton {
 
     // qalc functions that run commands or touch files must not reach the process.
     function blocked(expr) {
-        return /(?:^|[^A-Za-z0-9_])(?:command|load|export|save|plot)(?![A-Za-z0-9_])/i.test(String(expr ?? ""));
+        return /(?:command|load|export|save|plot)/i.test(String(expr ?? ""));
     }
 
     function plainNumber(text) {
