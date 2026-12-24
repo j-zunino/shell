@@ -75,18 +75,15 @@ Singleton {
         proc.exited = false;
         proc.exitCode = 0;
         proc.retry = false;
-        proc.command = ["qalc", "-s", "mulsign 1; fractions dual", "--", expr];
+        proc.command = ["qalc", "-s", "mulsign 1; fractions dual", "-m", "2000", "--", expr];
         proc.running = true;
     }
 
     // qalc prints "formatted input = result", "input ≈ result" without an exact form, or the
     // formatted input on its own line followed by the solved result (relations, equations).
     function parse(output) {
-        const lines = String(output)
-            .split("\n")
-            .map(line => line.trim())
-            .filter(line => line && !/^warning:/i.test(line));
-        if (!lines.length || lines.some(line => /^error:/i.test(line)))
+        const lines = String(output).split("\n").map(line => line.trim()).filter(line => line && !/^warning:/i.test(line));
+        if (!lines.length || lines.some(line => /^error:/i.test(line) || /^aborted$/i.test(line)))
             return null;
 
         if (lines.length > 1)
