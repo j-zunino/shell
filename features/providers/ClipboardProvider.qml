@@ -2,8 +2,8 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.config
-import qs.features.clipboard
 import qs.features.picker
+import qs.services
 
 Provider {
     id: root
