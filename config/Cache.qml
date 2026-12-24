@@ -217,12 +217,6 @@ Singleton {
         }
     }
 
-    function iconUrl(name) {
-        if (!name)
-            return "";
-        return Quickshell.iconPath(name, true);
-    }
-
     Process {
         running: true
         command: [

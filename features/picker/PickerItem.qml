@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import qs.config
 import qs.ui
 
@@ -25,7 +26,7 @@ PickerEntry {
         anchors.verticalCenter: parent.verticalCenter
 
         Icon {
-            name: root.icon
+            source: root.icon ? Quickshell.iconPath(root.icon, true) : ""
             size: root.iconSize
             anchors.fill: parent
             visible: root.glyph.length === 0
