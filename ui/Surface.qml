@@ -15,8 +15,8 @@ ClippingRectangle {
     border.color: Theme.opacity(Theme.border, Theme.borderOpacity)
     border.width: Theme.borderWidth
 
-    implicitWidth: column.implicitWidth + root.padding * 2
-    implicitHeight: column.implicitHeight + root.padding * 2
+    implicitWidth: column.implicitWidth + (root.padding + root.border.width) * 2
+    implicitHeight: column.implicitHeight + (root.padding + root.border.width) * 2
 
     // Swallow clicks on the popup
     MouseArea {
