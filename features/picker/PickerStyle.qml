@@ -3,7 +3,6 @@ pragma Singleton
 import Quickshell
 import qs.config
 
-// Picker geometry tokens. Colors and typography stay in Theme.
 Singleton {
     id: root
 

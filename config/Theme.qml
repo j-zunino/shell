@@ -30,7 +30,6 @@ Singleton {
     readonly property color selectedFill: base01
 
     readonly property int radius: 12
-    readonly property int radiusSm: 5
     readonly property int borderWidth: 1
     readonly property real borderOpacity: 0.5
     readonly property real selectionOpacity: 0.2
@@ -65,5 +64,23 @@ Singleton {
     function mix(from, to, amount) {
         const t = Math.max(0, Math.min(1, amount));
         return Qt.rgba(from.r + (to.r - from.r) * t, from.g + (to.g - from.g) * t, from.b + (to.b - from.b) * t, from.a + (to.a - from.a) * t);
+    }
+
+    function cornerRadius(options = {}) {
+        const {
+            item,
+            inner,
+            margin = 0,
+            minInner = Math.round(radius / 2)
+        } = options;
+
+        if (inner !== undefined)
+            return inner > 0 ? inner + margin : 0;
+
+        let outer = options.outer ?? item?.radius ?? radius;
+        if (item && item.width > 0 && item.height > 0)
+            outer = Math.min(outer, item.width / 2, item.height / 2);
+
+        return Math.max(Math.min(minInner, outer), outer - margin);
     }
 }
