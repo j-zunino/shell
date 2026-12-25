@@ -3,8 +3,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.config
-import qs.features.picker
 
 Scope {
     id: root
@@ -29,7 +27,7 @@ Scope {
     readonly property string previewKind: {
         const kind = root.currentKind();
         if (kind === "image")
-            return "image";
+            return Cache.imagesEnabled ? "image" : "";
         if (kind === "text" || kind === "link")
             return "text";
         return "";
@@ -57,6 +55,10 @@ Scope {
             return;
         root.refreshed = true;
         watcher.running = true;
+        list.output = "";
+        list.streamDone = false;
+        list.exited = false;
+        list.exitCode = 0;
         list.running = true;
     }
 
@@ -67,6 +69,10 @@ Scope {
     }
 
     function imageCacheKey() {
+        return root.currentId() + "\u0000" + root.currentTitle();
+    }
+
+    function textCacheKey() {
         return root.currentId() + "\u0000" + root.currentTitle();
     }
 
@@ -87,7 +93,7 @@ Scope {
             return false;
         if (kind === "image")
             return root.currentKind() === "image" && root.imageCacheKey() === key;
-        return root.isTextItem();
+        return root.isTextItem() && root.textCacheKey() === key;
     }
 
     function clearPreview() {
@@ -115,11 +121,23 @@ Scope {
         if (!root.isTextItem())
             return false;
 
-        const cached = Cache.getText("clipboard", root.currentId());
+        const cached = Cache.getText("clipboard", root.textCacheKey());
         if (cached === undefined)
             return false;
         root.displayPreview(cached);
         return true;
+    }
+
+    // Returns the current item's id when a preview can be decoded, or "" when it
+    // is not previewable or was already shown from cache.
+    function targetPreview() {
+        const id = root.currentId();
+        const kind = root.currentKind();
+        if (!id || (!root.isTextItem() && (kind !== "image" || !Cache.imagesEnabled)))
+            return "";
+        if (root.showCachedPreview())
+            return "";
+        return id;
     }
 
     // Wait for a pause in selection changes before decoding a preview.
@@ -127,29 +145,21 @@ Scope {
         previewTimer.stop();
         root.clearPreview();
 
-        const id = root.currentId();
-        const kind = root.currentKind();
-        if (!id || (!root.isTextItem() && kind !== "image"))
+        const id = root.targetPreview();
+        if (!id)
             return;
 
-        if (root.showCachedPreview())
-            return;
-
-        if (kind === "image")
+        if (root.currentKind() === "image")
             root.previewImageLoading = true;
         previewTimer.restart();
     }
 
     function updatePreview() {
-        const id = root.currentId();
-        const kind = root.currentKind();
-        if (!id || (!root.isTextItem() && kind !== "image"))
+        const id = root.targetPreview();
+        if (!id)
             return;
 
-        if (root.showCachedPreview())
-            return;
-
-        if (kind === "image") {
+        if (root.currentKind() === "image") {
             root.previewImageLoading = true;
             root.ensureImageDecode(id);
             return;
@@ -159,24 +169,19 @@ Scope {
     }
 
     function ensureTextDecode(id) {
-        if (root.decodingId || !Cache.claimText("clipboard", id))
+        if (root.decodingId)
             return;
-        root.startTextDecode(id);
+        root.startTextDecode(id, root.textCacheKey());
     }
 
     function ensureImageDecode(id) {
-        if (root.decodingId)
+        if (root.decodingId || !Cache.imagesEnabled)
             return;
         const key = root.imageCacheKey();
-        if (Cache.claimImage("clipboard", key)) {
-            root.startImageDecode(id, key);
-            return;
-        }
-
         if (root.showCachedPreview())
             return;
         if (root.isCurrent(id, "image", key))
-            root.showImageError("Can't preview image");
+            root.startImageDecode(id, key);
     }
 
     function resetDecode(kind, id, epoch) {
@@ -192,8 +197,9 @@ Scope {
         decode.exitCode = 0;
     }
 
-    function startTextDecode(id) {
+    function startTextDecode(id, key) {
         root.resetDecode("text", id, root.decodeEpoch);
+        decode.targetKey = key;
         decode.command = ["cliphist", "decode", id];
         decode.running = true;
     }
@@ -210,7 +216,7 @@ Scope {
         decode.command = [
             "sh",
             "-c",
-            'if mkdir -p "$1" && cliphist decode "$4" > "$3" && mv "$3" "$2"; then stat -c %s "$2"; else rm -f "$3"; exit 1; fi',
+            'umask 077; if mkdir -p "$1" && cliphist decode "$4" > "$3" && mv "$3" "$2"; then stat -c %s "$2"; else rm -f "$3"; exit 1; fi',
             "sh",
             directory,
             path,
@@ -221,11 +227,8 @@ Scope {
     }
 
     function continuePreview() {
-        const id = root.currentId();
-        if (!id || (!root.isTextItem() && root.currentKind() !== "image"))
-            return;
-
-        if (root.showCachedPreview())
+        const id = root.targetPreview();
+        if (!id)
             return;
 
         Qt.callLater(() => {
@@ -260,19 +263,20 @@ Scope {
     function finishDecode(id, text) {
         if (root.decodingId !== id)
             return;
+        const key = decode.targetKey;
         root.decodingId = "";
 
         // The history was reset while this decode was running; the id may now mean another entry.
         if (decode.epoch !== root.decodeEpoch) {
-            Cache.releaseText("clipboard", id);
             root.continuePreview();
             return;
         }
 
-        Cache.putText("clipboard", id, text);
+        const preview = text.slice(0, root.previewLimit);
+        Cache.putText("clipboard", key, preview);
 
-        if (root.isCurrent(id, "text"))
-            root.displayPreview(text);
+        if (root.isCurrent(id, "text", key))
+            root.displayPreview(preview);
         else
             root.continuePreview();
     }
@@ -287,7 +291,6 @@ Scope {
         root.decodingId = "";
 
         if (decode.epoch !== root.decodeEpoch) {
-            Cache.releaseImage("clipboard", key);
             Cache.deleteFile(path);
             root.continuePreview();
             return;
@@ -317,7 +320,6 @@ Scope {
     }
 
     function rejectImageDecode(id, key, path, message) {
-        Cache.releaseImage("clipboard", key);
         Cache.deleteFile(path);
         if (root.isCurrent(id, "image", key))
             root.showImageError(message);
@@ -346,14 +348,12 @@ Scope {
                 root.rejectImageDecode(id, key, path, "Can't preview image");
                 return;
             }
-            Cache.releaseImage("clipboard", key);
             Cache.deleteFile(path);
             root.continuePreview();
             return;
         }
 
-        Cache.releaseText("clipboard", id);
-        if (!stale && root.isCurrent(id, "text")) {
+        if (!stale && root.isCurrent(id, "text", key)) {
             root.previewText = "";
             return;
         }
@@ -403,12 +403,26 @@ Scope {
             parsed.push({
                 id: id,
                 title: title,
-                kind: type,
-                key: Matcher.normalize(title),
-                glyph: Icons[type] ?? []
+                kind: type
             });
         }
         return parsed;
+    }
+
+    function completeList() {
+        if (!list.exited || !list.streamDone)
+            return;
+
+        root.failed = list.exitCode !== 0;
+        if (root.failed) {
+            root.entries = [];
+            return;
+        }
+
+        const next = root.parse(list.output);
+        if (root.historyReset(root.entries, next))
+            root.resetClipboardCache();
+        root.entries = next;
     }
 
     Process {
@@ -420,18 +434,22 @@ Scope {
     Process {
         id: list
         command: ["cliphist", "list"]
+        property string output: ""
+        property bool streamDone: false
+        property bool exited: false
+        property int exitCode: 0
         stdout: StdioCollector {
+            waitForEnd: true
             onStreamFinished: {
-                const next = root.parse(text);
-                if (root.historyReset(root.entries, next))
-                    root.resetClipboardCache();
-                root.entries = next;
+                list.output = text;
+                list.streamDone = true;
+                root.completeList();
             }
         }
         onExited: code => {
-            root.failed = code !== 0;
-            if (root.failed)
-                root.entries = [];
+            list.exited = true;
+            list.exitCode = code;
+            root.completeList();
         }
     }
 

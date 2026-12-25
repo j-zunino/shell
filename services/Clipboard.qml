@@ -21,7 +21,13 @@ Singleton {
     function copyEntry(id) {
         if (!id)
             return;
-        root.enqueue(["sh", "-c", "cliphist decode \"$1\" | wl-copy", "sh", String(id)]);
+        root.enqueue([
+            "sh",
+            "-c",
+            "tmp=$(mktemp) || exit 1; trap 'rm -f \"$tmp\"' EXIT; cliphist decode \"$1\" > \"$tmp\" && wl-copy < \"$tmp\"",
+            "sh",
+            String(id)
+        ]);
     }
 
     function enqueue(command) {

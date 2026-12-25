@@ -2,9 +2,8 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.config
-import qs.features.calculator
-import qs.features.clipboard
 import qs.features.picker
+import qs.services
 
 Provider {
     id: root
@@ -32,10 +31,13 @@ Provider {
         return "";
     }
 
-    // Copy the exact value, dropping an approximation suffix or leading marker.
+    // Copy one exact value from "a = b" or "a ≈ b", keeping equation solutions like "x = 2" whole.
     function clipboardValue(text) {
         const value = String(text).trim();
-        const parts = value.split(/\s*(?:≈|approx\.)\s*/);
+        const equation = value.match(/^(.*?)\s*(?:=|≈|approx\.)/);
+        if (equation && /^[^\d\s()+\-*/^.,][^\s()+\-*/^.,]*$/.test(equation[1].trim()))
+            return value;
+        const parts = value.split(/\s*(?:=|≈|approx\.)\s*/);
         return parts[0] || parts[1] || value;
     }
 
@@ -46,7 +48,7 @@ Provider {
     }
 
     onQueryChanged: root.sync()
-    onSelected: root.sync()
+    onEntered: root.sync()
     onActivated: item => Clipboard.copy(item.value)
 
     Component {

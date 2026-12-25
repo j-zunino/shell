@@ -41,7 +41,7 @@ Item {
             selectByMouse: true
             activeFocusOnPress: false
             color: Theme.fg
-            selectionColor: Theme.opacity(Theme.fg, 0.2)
+            selectionColor: Theme.opacity(Theme.fg, Theme.selectionOpacity)
             selectedTextColor: Theme.fg
             font.pixelSize: Theme.fontSizeBase
             font.family: Theme.font

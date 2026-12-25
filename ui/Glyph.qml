@@ -8,7 +8,7 @@ Item {
     id: root
 
     property var icon: []
-    property int size: 24
+    property int size: Theme.iconSize
     property color color: Theme.fg
     property real strokeWidth: 2
 

@@ -5,9 +5,9 @@ Rectangle {
     id: root
 
     property bool vertical: false
-    property int thickness: 1
+    property int thickness: Theme.borderWidth
 
-    color: Theme.opacity(Theme.border, 0.5)
+    color: Theme.opacity(Theme.border, Theme.borderOpacity)
 
     implicitWidth: vertical ? thickness : 0
     implicitHeight: vertical ? 0 : thickness

@@ -1,0 +1,221 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// Text lives in memory; preview images are temporary files under cacheRoot.
+Singleton {
+    id: root
+
+    property int maxTextBytes: 2 * 1024 * 1024
+    property int maxTextEntries: 200
+    property int maxImageBytes: 64 * 1024 * 1024
+    property int maxImageEntries: 100
+
+    readonly property string runtimeDir: {
+        const runtime = Quickshell.env("XDG_RUNTIME_DIR");
+        return runtime ? String(runtime).replace(/\/+$/, "") : "";
+    }
+    readonly property bool imagesEnabled: root.runtimeDir !== ""
+    readonly property string cacheRoot: root.runtimeDir ? root.runtimeDir + "/quickshell/cache" : ""
+
+    // text: { [namespace\0key]: { namespace, key, value, bytes, used } }
+    property var textEntries: ({})
+    property int textSequence: 0
+
+    // images: path -> { bytes, used }; imageByBase: filename base -> path
+    property var imageFiles: ({})
+    property var imageByBase: ({})
+    property int imageSequence: 0
+
+    function entryKey(namespace, key) {
+        return namespace + "\u0000" + key;
+    }
+
+    function textCost(text) {
+        return String(text).length * 2;
+    }
+
+    function touchText(entry) {
+        entry.used = ++root.textSequence;
+    }
+
+    function getText(namespace, key) {
+        const entry = root.textEntries[root.entryKey(namespace, key)];
+        if (entry === undefined)
+            return undefined;
+        root.touchText(entry);
+        return entry.value;
+    }
+
+    function putText(namespace, key, text) {
+        const value = String(text);
+        const id = root.entryKey(namespace, key);
+
+        const bytes = root.textCost(value);
+        if (bytes > root.maxTextBytes || root.maxTextEntries <= 0)
+            return;
+
+        root.textEntries[id] = {
+            namespace: namespace,
+            key: key,
+            value: value,
+            bytes: bytes,
+            used: ++root.textSequence
+        };
+        root.evictText();
+    }
+
+    function evictText() {
+        const ids = Object.keys(root.textEntries);
+        let totalBytes = 0;
+        for (const id of ids)
+            totalBytes += root.textEntries[id].bytes;
+
+        while (ids.length > 0 && (ids.length > root.maxTextEntries || totalBytes > root.maxTextBytes)) {
+            let oldest = ids[0];
+            for (const id of ids) {
+                if (root.textEntries[id].used < root.textEntries[oldest].used)
+                    oldest = id;
+            }
+            totalBytes -= root.textEntries[oldest].bytes;
+            delete root.textEntries[oldest];
+            ids.splice(ids.indexOf(oldest), 1);
+        }
+    }
+
+    function hash(value) {
+        let h = 5381;
+        const text = String(value);
+        for (let i = 0; i < text.length; i++)
+            h = ((h << 5) + h + text.charCodeAt(i)) | 0;
+        return (h >>> 0).toString(16);
+    }
+
+    function namespaceDir(namespace) {
+        if (!root.cacheRoot)
+            return "";
+        const segment = String(namespace).replace(/[^A-Za-z0-9._-]/g, "_") || "default";
+        return root.cacheRoot + "/" + segment;
+    }
+
+    function imageBase(namespace, key) {
+        const label = String(key).replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 48) || "item";
+        return label + "-" + root.hash(namespace + "\u0000" + key);
+    }
+
+    function baseFromPath(path) {
+        const file = path.slice(path.lastIndexOf("/") + 1);
+        const dot = file.lastIndexOf(".");
+        return dot > 0 ? file.slice(0, dot) : file;
+    }
+
+    // Pure path builder. Callers create the directory, write a temp file in it and rename over
+    // this path before calling commitImage.
+    function imagePath(namespace, key, ext) {
+        if (!root.imagesEnabled)
+            return "";
+        const directory = root.namespaceDir(namespace);
+        const suffix = String(ext || "png").replace(/[^A-Za-z0-9]/g, "") || "png";
+        return directory + "/" + root.imageBase(namespace, key) + "." + suffix;
+    }
+
+    function commitImage(namespace, key, path, bytes) {
+        const base = root.imageBase(namespace, key);
+
+        const previous = root.imageByBase[base];
+        if (previous && previous !== path)
+            root.deleteImage(previous);
+
+        const size = Number(bytes) || 0;
+        if (size > root.maxImageBytes || root.maxImageEntries <= 0) {
+            if (root.imageFiles[path])
+                root.deleteImage(path);
+            else
+                root.deleteFile(path);
+            return;
+        }
+
+        root.imageFiles[path] = {
+            bytes: size,
+            used: Date.now()
+        };
+        root.imageByBase[base] = path;
+        root.evictImages();
+    }
+
+    function imageUrl(namespace, key) {
+        if (!root.imagesEnabled)
+            return "";
+        const path = root.imageByBase[root.imageBase(namespace, key)];
+        if (!path)
+            return "";
+        const file = root.imageFiles[path];
+        if (!file)
+            return "";
+        file.used = Date.now();
+        return "file://" + path;
+    }
+
+    function deleteFile(path) {
+        Quickshell.execDetached(["rm", "-f", "--", path]);
+    }
+
+    function deleteImage(path) {
+        const file = root.imageFiles[path];
+        if (!file)
+            return;
+        delete root.imageFiles[path];
+        const base = root.baseFromPath(path);
+        if (root.imageByBase[base] === path)
+            delete root.imageByBase[base];
+        root.deleteFile(path);
+    }
+
+    function evictImages() {
+        const paths = Object.keys(root.imageFiles);
+        let totalBytes = 0;
+        for (const path of paths)
+            totalBytes += root.imageFiles[path].bytes;
+
+        while (paths.length > 0 && (paths.length > root.maxImageEntries || totalBytes > root.maxImageBytes)) {
+            let oldest = "";
+            for (const path of paths) {
+                if (!oldest || root.imageFiles[path].used < root.imageFiles[oldest].used)
+                    oldest = path;
+            }
+            if (!oldest)
+                break;
+            totalBytes -= root.imageFiles[oldest].bytes;
+            root.deleteImage(oldest);
+            paths.splice(paths.indexOf(oldest), 1);
+        }
+    }
+
+    function clear(namespace) {
+        for (const id of Object.keys(root.textEntries)) {
+            if (root.textEntries[id].namespace === namespace)
+                delete root.textEntries[id];
+        }
+
+        if (root.imagesEnabled) {
+            const directory = root.namespaceDir(namespace) + "/";
+            for (const path of Object.keys(root.imageFiles)) {
+                if (path.startsWith(directory))
+                    root.deleteImage(path);
+            }
+        }
+    }
+
+    Process {
+        running: true
+        command: [
+            "sh",
+            "-c",
+            'if [ -n "$1" ]; then umask 077; rm -rf -- "$1" && mkdir -p -- "$1" || exit 1; fi',
+            "sh",
+            root.cacheRoot
+        ]
+    }
+}

@@ -8,7 +8,10 @@ Rectangle {
     property bool selected: false
     property int padding: Theme.spacingSm
 
-    radius: Theme.radius
+    radius: Theme.cornerRadius({
+        outer: Theme.radius,
+        margin: PickerStyle.listPadding
+    })
     color: root.highlighted ? Theme.selectedFill : "transparent"
 
     readonly property bool highlighted: root.selected || hover.hovered

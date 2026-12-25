@@ -8,20 +8,15 @@ ClippingRectangle {
     default property alias content: column.data
     property alias spacing: column.spacing
 
-    // TODO: Remove and just use margin names
     property int padding: Theme.spacingLg
-    property int topPadding: padding
-    property int bottomPadding: padding
-    property int leftPadding: padding
-    property int rightPadding: padding
 
     color: Theme.bg
     radius: Theme.radius
-    border.color: Theme.opacity(Theme.border, 0.5)
-    border.width: 1
+    border.color: Theme.opacity(Theme.border, Theme.borderOpacity)
+    border.width: Theme.borderWidth
 
-    implicitWidth: column.implicitWidth + leftPadding + rightPadding
-    implicitHeight: column.implicitHeight + topPadding + bottomPadding
+    implicitWidth: column.implicitWidth + (root.padding + root.border.width) * 2
+    implicitHeight: column.implicitHeight + (root.padding + root.border.width) * 2
 
     // Swallow clicks on the popup
     MouseArea {
@@ -33,9 +28,9 @@ ClippingRectangle {
         spacing: 0
 
         anchors.fill: parent
-        anchors.topMargin: root.topPadding
-        anchors.bottomMargin: root.bottomPadding
-        anchors.leftMargin: root.leftPadding
-        anchors.rightMargin: root.rightPadding
+        anchors.topMargin: root.padding
+        anchors.bottomMargin: root.padding
+        anchors.leftMargin: root.padding
+        anchors.rightMargin: root.padding
     }
 }

@@ -2,13 +2,20 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.config
-import qs.features.clipboard
 import qs.features.picker
+import qs.services
 
 Provider {
     id: root
 
     property int limit: 50
+    readonly property var entries: history.entries.map(entry => ({
+        id: entry.id,
+        title: entry.title,
+        kind: entry.kind,
+        key: Matcher.normalize(entry.title),
+        glyph: Icons[entry.kind] ?? []
+    }))
 
     prefix: "!"
     icon: Icons.clip
@@ -25,7 +32,7 @@ Provider {
     results: {
         if (!history.watching)
             return [];
-        return Matcher.filter(history.entries, root.query, root.limit);
+        return Matcher.filter(root.entries, root.query, root.limit);
     }
     emptyMessage: {
         if (!history.refreshed || history.loading)
@@ -37,7 +44,7 @@ Provider {
         return history.entries.length ? "" : "Clipboard history is empty";
     }
 
-    onSelected: history.refresh()
+    onEntered: history.refresh()
     onActivated: item => Clipboard.copyEntry(item?.id)
 
     ClipboardHistory {

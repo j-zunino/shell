@@ -32,6 +32,11 @@
             qt6.qtwayland
             quickshell
 
+            cliphist
+            libqalculate
+            procps
+            wl-clipboard
+
             just
           ];
         };

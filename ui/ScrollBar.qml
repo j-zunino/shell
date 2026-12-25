@@ -8,7 +8,7 @@ Rectangle {
 
     width: 4
     radius: width / 2
-    color: Theme.opacity(Theme.border, 0.5)
+    color: Theme.opacity(Theme.border, Theme.borderOpacity)
 
     readonly property real contentRatio: target.contentHeight > 0 ? Math.min(1, target.height / target.contentHeight) : 1
 

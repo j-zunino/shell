@@ -6,8 +6,8 @@ import qs.config
 Item {
     id: root
 
-    property string name: "" // theme icon name or absolute path
-    property int size: 24
+    property string source: ""
+    property int size: Theme.iconSize
     property Component fallback: Component {
         Rectangle {
             radius: root.size / 4
@@ -29,7 +29,7 @@ Item {
         mipmap: false
         asynchronous: true
         fillMode: Image.PreserveAspectFit
-        source: Cache.iconUrl(root.name)
+        source: root.source
     }
 
     Loader {
