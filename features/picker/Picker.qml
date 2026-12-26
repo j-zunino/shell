@@ -106,6 +106,17 @@ Surface {
             if (!source)
                 continue;
 
+            const ranked = Matcher.rank(source.prepared ?? [], query, source.limit);
+            for (let k = 0; k < ranked.items.length; k++) {
+                merged.push({
+                    item: ranked.items[k],
+                    score: ranked.scores[k],
+                    source: s,
+                    index: ranked.indices[k],
+                    matched: false
+                });
+            }
+
             if (source.match) {
                 const dynamic = source.match(parsed) ?? [];
                 const count = source.limit > 0 ? Math.min(source.limit, dynamic.length) : dynamic.length;
@@ -114,24 +125,32 @@ Surface {
                         item: dynamic[i],
                         score: -1,
                         source: s,
-                        index: i
+                        index: i,
+                        matched: true
                     });
-                continue;
-            }
-
-            const ranked = Matcher.rank(source.prepared ?? [], query, source.limit);
-            for (let k = 0; k < ranked.items.length; k++) {
-                merged.push({
-                    item: ranked.items[k],
-                    score: ranked.scores[k],
-                    source: s,
-                    index: ranked.indices[k]
-                });
             }
         }
 
-        merged.sort((a, b) => b.score - a.score || a.source - b.source || a.index - b.index);
-        return merged.map(entry => entry.item);
+        // Items built by a source's match() are tailored to the typed input, so
+        // they rank ahead of static matches; ties keep score and source order.
+        merged.sort((a, b) => {
+            if (a.matched !== b.matched)
+                return a.matched ? -1 : 1;
+            return b.score - a.score || a.source - b.source || a.index - b.index;
+        });
+
+        const seen = new Set();
+        const results = [];
+        for (const entry of merged) {
+            const id = entry.item?.id;
+            if (id !== undefined && id !== null && id !== "") {
+                if (seen.has(id))
+                    continue;
+                seen.add(id);
+            }
+            results.push(entry.item);
+        }
+        return results;
     }
 
     function updateQueries() {

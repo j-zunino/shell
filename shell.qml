@@ -19,7 +19,7 @@ ShellRoot {
                         prefix: "",
                         placeholder: "Search anything…",
                         icon: null,
-                        sources: [appsSource, commandsSource],
+                        sources: [appsSource, commandsSource, volumeSource],
                         emptyMessage: ""
                     },
                     {
@@ -50,6 +50,9 @@ ShellRoot {
             },
             CommandsSource {
                 id: commandsSource
+            },
+            VolumeSource {
+                id: volumeSource
             },
             ClipboardSource {
                 id: clipboardSource
