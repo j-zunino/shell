@@ -9,10 +9,11 @@ PickerEntry {
     property string icon: ""
     property var glyph: []
     property string title: ""
+    property string subtitle: ""
     property int iconSize: PickerStyle.iconSize
 
     implicitHeight: {
-        const contentHeight = Math.max(root.iconSize, titleText.implicitHeight);
+        const contentHeight = Math.max(root.iconSize, textColumn.implicitHeight);
         return contentHeight + root.padding * 2;
     }
 
@@ -41,21 +42,43 @@ PickerEntry {
         }
     }
 
-    Text {
-        id: titleText
+    Column {
+        id: textColumn
 
-        text: root.title
-        textFormat: Text.PlainText // never interpret entry text as rich text
-        wrapMode: Text.NoWrap
-        elide: Text.ElideRight
-        color: Theme.fg
-        font.pixelSize: Theme.fontSizeLg
-        font.family: Theme.font
-
+        spacing: 0
         anchors.left: iconSlot.right
         anchors.leftMargin: root.padding
         anchors.right: parent.right
         anchors.rightMargin: root.padding
         anchors.verticalCenter: parent.verticalCenter
+
+        Text {
+            id: titleText
+
+            text: root.title
+            textFormat: Text.PlainText // never interpret entry text as rich text
+            wrapMode: Text.NoWrap
+            elide: Text.ElideRight
+            color: Theme.fg
+            font.pixelSize: Theme.fontSizeLg
+            font.family: Theme.font
+
+            width: textColumn.width
+        }
+
+        Text {
+            id: subtitleText
+
+            text: root.subtitle
+            textFormat: Text.PlainText
+            wrapMode: Text.NoWrap
+            elide: Text.ElideRight
+            color: Theme.muted
+            font.pixelSize: Theme.fontSizeSm
+            font.family: Theme.font
+
+            width: textColumn.width
+            visible: root.subtitle !== ""
+        }
     }
 }

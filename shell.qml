@@ -2,6 +2,7 @@ import Quickshell
 import QtQuick
 import qs.features.picker
 import qs.features.providers
+import qs.config
 import qs.ui
 
 ShellRoot {
@@ -12,21 +13,49 @@ ShellRoot {
         content: [
             Picker {
                 id: picker
-                providers: [appsProvider, clipboardProvider, calcProvider]
+                modes: [
+                    {
+                        id: "default",
+                        prefix: "",
+                        placeholder: "Search anything…",
+                        icon: null,
+                        sources: [appsSource, commandsSource],
+                        emptyMessage: ""
+                    },
+                    {
+                        id: "clipboard",
+                        prefix: "!",
+                        placeholder: "Search clipboard…",
+                        icon: Icons.clip,
+                        sources: [clipboardSource],
+                        emptyMessage: ""
+                    },
+                    {
+                        id: "calculator",
+                        prefix: "=",
+                        placeholder: "Calculate…",
+                        icon: Icons.calc,
+                        sources: [calcSource],
+                        emptyMessage: ""
+                    }
+                ]
 
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: parent.height * PickerStyle.topOffset
 
                 onDismissed: launcher.hide()
             },
-            AppsProvider {
-                id: appsProvider
+            AppsSource {
+                id: appsSource
             },
-            ClipboardProvider {
-                id: clipboardProvider
+            CommandsSource {
+                id: commandsSource
             },
-            CalcProvider {
-                id: calcProvider
+            ClipboardSource {
+                id: clipboardSource
+            },
+            CalcSource {
+                id: calcSource
             }
         ]
 

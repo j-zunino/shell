@@ -5,35 +5,26 @@ import qs.config
 import qs.features.picker
 import qs.services
 
-Provider {
+Source {
     id: root
 
-    property int limit: 50
-    readonly property var entries: history.entries.map(entry => ({
+    limit: 50
+    loading: history.loading
+    items: history.entries.map(entry => ({
         id: entry.id,
         title: entry.title,
         kind: entry.kind,
-        key: Matcher.normalize(entry.title),
-        glyph: Icons[entry.kind] ?? []
+        glyph: Icons[entry.kind] ?? [],
+        preview: root.previewFor(entry.kind),
+        actions: [{
+            id: "copy",
+            label: "Copy",
+            run: ctx => {
+                ctx.close();
+                Clipboard.copyEntry(entry.id);
+            }
+        }]
     }))
-
-    prefix: "!"
-    icon: Icons.clip
-    placeholder: "Search clipboard…"
-    sidepanel: {
-        if (history.previewKind === "image")
-            return imagePreview;
-        if (history.previewKind === "text")
-            return textPreview;
-        return null;
-    }
-
-    loading: history.loading
-    results: {
-        if (!history.watching)
-            return [];
-        return Matcher.filter(root.entries, root.query, root.limit);
-    }
     emptyMessage: {
         if (!history.refreshed || history.loading)
             return "";
@@ -44,13 +35,30 @@ Provider {
         return history.entries.length ? "" : "Clipboard history is empty";
     }
 
-    onEntered: history.refresh()
-    onActivated: item => Clipboard.copyEntry(item?.id)
+    function previewFor(kind) {
+        if (kind === "image")
+            return Cache.imagesEnabled ? imagePreview : null;
+        if (kind === "text" || kind === "link")
+            return textPreview;
+        return null;
+    }
+
+    function activate() {
+        history.refresh();
+    }
 
     ClipboardHistory {
         id: history
 
         item: root.currentItem
+    }
+
+    Connections {
+        target: ClipboardWipe
+
+        function onWiped() {
+            history.clear();
+        }
     }
 
     Component {

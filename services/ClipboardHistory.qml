@@ -382,6 +382,14 @@ Scope {
         Cache.clear("clipboard");
     }
 
+    // Clears the in-memory history after the clipboard was wiped externally.
+    function clear() {
+        root.entries = [];
+        root.failed = false;
+        root.decodeEpoch++;
+        root.clearPreview();
+    }
+
     function parse(output) {
         const parsed = [];
         for (const line of output.split("\n")) {

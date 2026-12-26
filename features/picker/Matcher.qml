@@ -15,8 +15,8 @@ Singleton {
         return table;
     }
 
-    // Providers must normalize item keys once so matching never re-normalizes
-    // entries per keystroke.
+    // Normalize item keys once when items are built so matching never
+    // re-normalizes entries per keystroke.
     function normalize(text) {
         const lowered = String(text ?? "").toLowerCase();
         if (!/[^\x00-\x7f]/.test(lowered))
@@ -25,6 +25,32 @@ Singleton {
             return lowered;
 
         return lowered.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    }
+
+    // Builds the cached representation used by rank(): the normalized title and
+    // each keyword stay separate so matching never concatenates fields.
+    function prepare(items) {
+        const list = Array.from(items ?? []);
+        const prepared = [];
+        for (const item of list) {
+            const keys = [];
+            if (item?.title !== undefined)
+                keys.push(root.normalize(item.title));
+
+            const keywords = item?.keywords;
+            if (Array.isArray(keywords)) {
+                for (const keyword of keywords)
+                    keys.push(root.normalize(keyword));
+            } else if (keywords) {
+                keys.push(root.normalize(keywords));
+            }
+
+            prepared.push({
+                item: item,
+                keys: keys
+            });
+        }
+        return prepared;
     }
 
     // Returns -1 when `token` (split into characters) is not a subsequence of
@@ -71,51 +97,75 @@ Singleton {
         return score - Math.min(MAX_GAP_PENALTY, Math.floor(gap * GAP_PENALTY));
     }
 
-    // Filters `items` by `term` and returns up to `limit` results ranked by
-    // relevance. Every whitespace-separated token must match as a subsequence;
-    // consecutive runs and word starts rank higher, gaps are penalized, and
-    // ties keep source order. Items must carry a normalized `key`.
-    function filter(items, term, limit) {
-        const query = normalize(term).trim();
-        const max = limit ?? items.length;
-        if (!query)
-            return items.slice(0, max);
+    // Filters `prepared` entries (see prepare()) by `term` and returns up to
+    // `limit` results ranked by relevance. Every whitespace-separated token must
+    // match as a subsequence; each field (title, keywords) is scored on its own
+    // and the best score wins. Ties keep source order.
+    function rank(prepared, term, limit) {
+        const query = root.normalize(term).trim();
+        const list = prepared ?? [];
+        const max = limit ?? list.length;
+
+        if (!query) {
+            const count = Math.min(max, list.length);
+            const items = [];
+            const scores = [];
+            const indices = [];
+            for (let i = 0; i < count; i++) {
+                items.push(list[i].item);
+                scores.push(0);
+                indices.push(i);
+            }
+            return { items: items, scores: scores, indices: indices };
+        }
 
         const tokens = query.split(/\s+/).map(part => part.split(""));
         const boundary = root.boundary;
 
         // Parallel arrays avoid one object allocation per match, which
-        // dominates filter cost on large result sets.
-        const indices = [];
+        // dominates rank cost on large result sets.
+        const matchedIndices = [];
         const scores = [];
-        for (let i = 0; i < items.length; i++) {
-            const key = items[i].key;
-            let total = 0;
-            let matched = true;
-            for (let t = 0; t < tokens.length; t++) {
-                const score = root.scoreToken(tokens[t], key, boundary);
-                if (score < 0) {
-                    matched = false;
-                    break;
+        for (let i = 0; i < list.length; i++) {
+            const keys = list[i].keys ?? [];
+            let best = -1;
+            for (let k = 0; k < keys.length; k++) {
+                const key = keys[k];
+                let total = 0;
+                let matched = true;
+                for (let t = 0; t < tokens.length; t++) {
+                    const score = root.scoreToken(tokens[t], key, boundary);
+                    if (score < 0) {
+                        matched = false;
+                        break;
+                    }
+                    total += score;
                 }
-                total += score;
+                if (matched && total > best)
+                    best = total;
             }
-            if (matched) {
-                indices.push(i);
-                scores.push(total);
+            if (best >= 0) {
+                matchedIndices.push(i);
+                scores.push(best);
             }
         }
 
         // Sort positions, not items, so ties can fall back to source order.
         const order = [];
-        for (let k = 0; k < indices.length; k++)
+        for (let k = 0; k < matchedIndices.length; k++)
             order.push(k);
-        order.sort((a, b) => scores[b] - scores[a] || indices[a] - indices[b]);
+        order.sort((a, b) => scores[b] - scores[a] || matchedIndices[a] - matchedIndices[b]);
 
-        const results = [];
         const count = Math.min(max, order.length);
-        for (let k = 0; k < count; k++)
-            results.push(items[indices[order[k]]]);
-        return results;
+        const items = [];
+        const resultScores = [];
+        const indices = [];
+        for (let k = 0; k < count; k++) {
+            const position = order[k];
+            items.push(list[matchedIndices[position]].item);
+            resultScores.push(scores[position]);
+            indices.push(matchedIndices[position]);
+        }
+        return { items: items, scores: resultScores, indices: indices };
     }
 }

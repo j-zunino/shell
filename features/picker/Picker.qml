@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Quickshell
 import qs.ui
 import qs.config
 
@@ -9,66 +10,191 @@ Surface {
 
     property alias text: inputRow.text
     property alias input: inputRow.input
-    property var providers: []
+    property var modes: []
+
+    // Pending confirmation is identified by item and action; it resets when the
+    // query, selection, mode or visibility changes.
+    property string pending: ""
 
     padding: 0
     spacing: 0
     implicitWidth: PickerStyle.width
 
-    readonly property string term: {
-        const prefixLength = root.provider?.prefix.length ?? 0;
-        return root.text.slice(prefixLength).trim();
-    }
-    readonly property var results: root.provider?.results ?? []
+    readonly property var mode: root.selectMode(root.text)
+    readonly property var parsed: root.parse(root.text, root.mode)
+    readonly property string query: root.parsed.text
+    readonly property var sources: root.mode?.sources ?? []
+    readonly property var results: root.computeResults()
     readonly property bool hasItems: root.results.length > 0
-    readonly property bool loading: root.provider?.loading ?? false
+    readonly property bool loading: root.sources.some(source => !!source?.loading)
+    readonly property string emptyMessage: root.selectEmptyMessage()
     readonly property bool emptyVisible: {
         if (root.loading || root.hasItems)
             return false;
-        return root.term !== "" || !!root.provider?.emptyMessage;
+        return root.query !== "" || root.emptyMessage !== "";
     }
-    readonly property var enabledProviders: {
-        // Rebuild only when providers change, not on every keystroke.
-        return Array.from(root.providers).filter(p => p && p.enabled);
-    }
-    readonly property Provider provider: root.selectProvider(root.text)
-    readonly property bool showSidepanel: !!root.provider?.sidepanel && root.hasItems
+    readonly property var preview: root.currentItem?.preview ?? null
+    readonly property bool showSidepanel: !!root.preview && root.hasItems
     readonly property int sidepanelWidth: {
         if (!root.showSidepanel)
             return 0;
-        const ratio = Math.max(0, Math.min(1, root.provider.sidepanelWidth));
+        const ratio = Math.max(0, Math.min(1, PickerStyle.sidepanelWidth));
         return Math.round(contentArea.width * ratio);
     }
     readonly property int listWidth: Math.max(0, contentArea.width - root.sidepanelWidth)
     readonly property var currentItem: listArea.currentItem
+    readonly property var context: ({
+            close: () => root.dismissed(),
+            open: (modeId, text) => root.open(modeId, text),
+            notify: message => root.notify(message)
+        })
 
     signal dismissed
 
-    function accept(item) {
-        if (!item)
-            return;
-        const provider = root.provider;
-        root.dismissed();
-        provider?.activated(item);
+    // Parses input once into raw input, matched mode prefix, text after the
+    // prefix, and the first word / remainder of that text.
+    function parse(text, mode) {
+        const raw = String(text ?? "");
+        const prefix = String(mode?.prefix ?? "");
+        const body = raw.slice(prefix.length).trim();
+        const space = body.search(/\s/);
+        return {
+            raw: raw,
+            prefix: prefix,
+            text: body,
+            head: space < 0 ? body : body.slice(0, space),
+            rest: space < 0 ? "" : body.slice(space).trim()
+        };
     }
 
-    function reset() {
-        root.text = "";
-        listArea.resetPosition();
-    }
-
-    // Longest matching prefix wins so providers can share initial characters.
-    function selectProvider(text) {
+    // Longest matching prefix wins so modes can share initial characters.
+    function selectMode(text) {
+        const raw = String(text ?? "");
         let best = null;
-        for (const candidate of root.enabledProviders) {
-            if (!candidate.prefix || !text.startsWith(candidate.prefix))
+        for (const candidate of root.modes ?? []) {
+            if (!candidate)
                 continue;
-            if (!best || candidate.prefix.length > best.prefix.length)
+            const prefix = String(candidate.prefix ?? "");
+            if (!prefix || !raw.startsWith(prefix))
+                continue;
+            if (!best || prefix.length > String(best.prefix ?? "").length)
                 best = candidate;
         }
         if (best)
             return best;
-        return root.enabledProviders.find(candidate => !candidate.prefix) ?? null;
+        return (root.modes ?? []).find(candidate => candidate && String(candidate.prefix ?? "") === "") ?? null;
+    }
+
+    function selectEmptyMessage() {
+        if (root.mode?.emptyMessage)
+            return root.mode.emptyMessage;
+        for (const source of root.sources) {
+            if (source?.emptyMessage)
+                return source.emptyMessage;
+        }
+        return "";
+    }
+
+    function computeResults() {
+        const parsed = root.parsed;
+        const query = parsed.text;
+        const merged = [];
+        const list = root.sources ?? [];
+
+        for (let s = 0; s < list.length; s++) {
+            const source = list[s];
+            if (!source)
+                continue;
+
+            if (source.match) {
+                const dynamic = source.match(parsed) ?? [];
+                const count = source.limit > 0 ? Math.min(source.limit, dynamic.length) : dynamic.length;
+                for (let i = 0; i < count; i++)
+                    merged.push({
+                        item: dynamic[i],
+                        score: -1,
+                        source: s,
+                        index: i
+                    });
+                continue;
+            }
+
+            const ranked = Matcher.rank(source.prepared ?? [], query, source.limit);
+            for (let k = 0; k < ranked.items.length; k++) {
+                merged.push({
+                    item: ranked.items[k],
+                    score: ranked.scores[k],
+                    source: s,
+                    index: ranked.indices[k]
+                });
+            }
+        }
+
+        merged.sort((a, b) => b.score - a.score || a.source - b.source || a.index - b.index);
+        return merged.map(entry => entry.item);
+    }
+
+    function updateQueries() {
+        for (const source of root.sources) {
+            if (source)
+                source.query = root.query;
+        }
+    }
+
+    function activateSources() {
+        root.updateQueries();
+        for (const source of root.sources) {
+            if (source)
+                source.activate();
+        }
+    }
+
+    function updateCurrentItem() {
+        const active = root.sources;
+        for (const mode of root.modes ?? []) {
+            for (const source of mode?.sources ?? []) {
+                if (source)
+                    source.currentItem = active.includes(source) ? root.currentItem : null;
+            }
+        }
+    }
+
+    function clearPending() {
+        root.pending = "";
+    }
+
+    function accept(item) {
+        if (!item)
+            return;
+        const action = item.actions?.[0];
+        if (!action || typeof action.run !== "function")
+            return;
+        const token = String(item.id ?? "") + "\u0000" + String(action.id ?? "");
+        if (action.confirm && root.pending !== token) {
+            root.pending = token;
+            return;
+        }
+        root.pending = "";
+        action.run(root.context);
+    }
+
+    function open(modeId, text = "") {
+        const mode = (root.modes ?? []).find(candidate => candidate && candidate.id === modeId);
+        if (!mode)
+            return;
+        root.text = String(mode.prefix ?? "") + String(text ?? "");
+        root.clearPending();
+        listArea.resetPosition();
+    }
+
+    function notify(message) {
+        Quickshell.execDetached(["notify-send", "Shell", String(message ?? "")]);
+    }
+
+    function reset() {
+        root.text = "";
+        root.pending = "";
+        listArea.resetPosition();
     }
 
     function handleAction(name) {
@@ -92,28 +218,24 @@ Surface {
     }
 
     onTextChanged: listArea.resetPosition()
-    onProviderChanged: root.provider?.entered()
-    Component.onCompleted: root.provider?.entered()
-
-    Binding {
-        target: root.provider
-        property: "query"
-        value: root.term
-        when: root.provider !== null
+    onParsedChanged: root.clearPending()
+    onQueryChanged: root.updateQueries()
+    onModeChanged: Qt.callLater(root.activateSources)
+    onSourcesChanged: {
+        root.updateQueries();
+        root.updateCurrentItem();
     }
-
-    Binding {
-        target: root.provider
-        property: "currentItem"
-        value: root.currentItem
-        when: root.provider !== null
+    onCurrentItemChanged: {
+        root.clearPending();
+        root.updateCurrentItem();
     }
+    Component.onCompleted: root.activateSources()
 
     PickerInput {
         id: inputRow
 
-        placeholder: root.provider?.placeholder ?? ""
-        icon: root.provider?.icon ?? Icons.search
+        placeholder: root.mode?.placeholder ?? ""
+        icon: root.mode?.icon ?? Icons.search
         width: parent.width
 
         onAction: name => root.handleAction(name)
@@ -189,7 +311,7 @@ Surface {
                     anchors.left: sidepanelSeparator.right
                     anchors.right: parent.right
                     active: sidepanel.visible
-                    sourceComponent: root.provider?.sidepanel
+                    sourceComponent: root.preview
                 }
             }
         }
@@ -197,9 +319,9 @@ Surface {
         EmptyState {
             title: "No results"
             description: {
-                if (root.provider?.emptyMessage)
-                    return root.provider.emptyMessage;
-                return "No matches for “" + root.term + "”";
+                if (root.emptyMessage)
+                    return root.emptyMessage;
+                return "No matches for “" + root.query + "”";
             }
             anchors.fill: parent
             visible: root.emptyVisible

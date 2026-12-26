@@ -5,30 +5,37 @@ import qs.config
 import qs.features.picker
 import qs.services
 
-Provider {
+Source {
     id: root
 
-    prefix: "="
-    icon: Icons.calc
-    placeholder: "Calculate…"
-
     loading: Calculator.busy
-    results: Calculator.result ? [
-        {
-            id: "calc",
-            title: Calculator.result,
-            key: Matcher.normalize(Calculator.result),
-            expression: Calculator.formatted || Calculator.expression,
-            value: root.clipboardValue(Calculator.result),
-            delegate: resultItem
-        }
-    ] : []
+    match: parsed => root.calcItems
     emptyMessage: {
         if (!root.query.trim())
             return "Type an expression, e.g. 1/3 + 2/5";
         if (Calculator.failed)
             return "Can't evaluate “" + root.query + "”";
         return "";
+    }
+    readonly property var calcItems: {
+        if (!Calculator.result)
+            return [];
+        const value = root.clipboardValue(Calculator.result);
+        return [{
+            id: "calc",
+            title: Calculator.result,
+            expression: Calculator.formatted || Calculator.expression,
+            value: value,
+            delegate: resultItem,
+            actions: [{
+                id: "copy",
+                label: "Copy",
+                run: ctx => {
+                    ctx.close();
+                    Clipboard.copy(value);
+                }
+            }]
+        }];
     }
 
     // Copy one exact value from "a = b" or "a ≈ b", keeping equation solutions like "x = 2" whole.
@@ -48,8 +55,10 @@ Provider {
     }
 
     onQueryChanged: root.sync()
-    onEntered: root.sync()
-    onActivated: item => Clipboard.copy(item.value)
+
+    function activate() {
+        root.sync();
+    }
 
     Component {
         id: resultItem

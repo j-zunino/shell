@@ -8,11 +8,15 @@ Item {
 
     property var items: []
     property int padding: PickerStyle.listPadding
+    property var currentItem: null
 
-    readonly property var currentItem: root.items[list.currentIndex] ?? null
     readonly property var emptyGlyph: []
 
     signal accepted(var item)
+
+    function updateCurrentItem() {
+        root.currentItem = root.items[list.currentIndex] ?? null;
+    }
 
     function resetPosition() {
         list.currentIndex = 0;
@@ -31,7 +35,17 @@ Item {
             rows.append({});
     }
 
-    onItemsChanged: root.syncRows()
+    onItemsChanged: {
+        root.syncRows();
+        root.updateCurrentItem();
+    }
+
+    Connections {
+        target: list
+        function onCurrentIndexChanged() {
+            root.updateCurrentItem();
+        }
+    }
 
     function next() {
         list.incrementCurrentIndex();
