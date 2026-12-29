@@ -4,7 +4,6 @@ import QtQuick
 import Quickshell
 import qs.services
 
-// Calculator fallback used by the palette for "=" expressions.
 Scope {
     id: root
 

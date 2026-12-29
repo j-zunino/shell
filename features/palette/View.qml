@@ -20,7 +20,7 @@ Scope {
     // Items: { id, title, key, icon?, glyph?, delegate?, ... }. `key` must be
     // Matcher.normalize'd; `delegate` is an optional Component following
     // PaletteDelegate's interface. Extra fields stay view-specific.
-    property var results: []
+    property var items: []
 
     signal entered
     signal activated(var item)

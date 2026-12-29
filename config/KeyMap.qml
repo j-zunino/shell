@@ -10,6 +10,7 @@ Singleton {
             },
             palette: {
                 "Escape": "back",
+                "Backspace": "pop",
                 "Enter": "accept",
                 "Tab": "accept",
                 "Down": "next",
@@ -34,6 +35,8 @@ Singleton {
             return "Up";
         case Qt.Key_Down:
             return "Down";
+        case Qt.Key_Backspace:
+            return "Backspace";
         }
 
         return e.key >= Qt.Key_A && e.key <= Qt.Key_Z ? String.fromCharCode(e.key) : "";

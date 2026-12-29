@@ -16,7 +16,6 @@ TextInput {
     selectionColor: Theme.opacity(Theme.fg, Theme.selectionOpacity)
 
     signal action(string name)
-    signal emptyBackspace()
 
     cursorDelegate: Rectangle {
         width: 2
@@ -39,15 +38,14 @@ TextInput {
     }
 
     Keys.onPressed: e => {
+        // Backspace edits the text while there is text; the key bind only
+        // applies when the field is empty.
+        if (e.key === Qt.Key_Backspace && root.text !== "")
+            return;
         const a = KeyMap.lookup(root.keyScope, e);
         if (a) {
             e.accepted = true;
             root.action(a);
-            return;
-        }
-        if (e.key === Qt.Key_Backspace && root.text === "") {
-            e.accepted = true;
-            root.emptyBackspace();
         }
     }
 }

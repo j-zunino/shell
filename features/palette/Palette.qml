@@ -19,9 +19,26 @@ Surface {
     implicitWidth: PaletteStyle.width
 
     readonly property string term: root.text.trim()
+    readonly property string placeholder: {
+        if (root.activeView)
+            return root.activeView.placeholder || "Search anything…";
+        return root.calcActive ? "Calculate…" : "Search anything…";
+    }
+    readonly property string emptyMessage: {
+        if (root.activeView)
+            return root.activeView.emptyMessage;
+        if (root.calcActive)
+            return root.calc.emptyMessage;
+        return "";
+    }
+    readonly property var inputIcon: {
+        if (root.activeView)
+            return root.activeView.icon ?? Icons.search;
+        return root.calcActive ? Icons.calc : Icons.search;
+    }
     readonly property var activeView: root.views.length ? root.views[root.views.length - 1] : null
-    readonly property bool calcMode: !root.activeView && root.text.startsWith("=")
-    readonly property var commandEntries: Array.from(root.commands ?? []).map((command, index) => ({
+    readonly property bool calcActive: !root.activeView && root.text.startsWith("=")
+    readonly property var commandIndex: Array.from(root.commands).map((command, index) => ({
             command: command,
             titleKey: Matcher.normalize(command.title ?? ""),
             aliasKey: Matcher.normalize(command.alias ?? ""),
@@ -35,20 +52,20 @@ Surface {
                 command: command
             }
         }))
-    readonly property var results: {
+    readonly property var items: {
         if (root.activeView)
-            return root.activeView.results;
-        if (root.calcMode)
-            return root.calc?.item ? [root.calc.item] : [];
+            return root.activeView.items;
+        if (root.calcActive)
+            return root.calc.item ? [root.calc.item] : [];
         return root.matchRoot(root.term);
     }
-    readonly property bool hasItems: root.results.length > 0
+    readonly property bool hasItems: root.items.length > 0
     readonly property bool loading: {
         if (root.activeView)
             return root.activeView.loading;
-        if (root.calcMode)
-            return root.calc?.loading ?? false;
-        return root.apps?.loading ?? false;
+        if (root.calcActive)
+            return root.calc.loading;
+        return root.apps.loading;
     }
     readonly property bool emptyVisible: {
         if (root.loading || root.hasItems)
@@ -56,23 +73,6 @@ Surface {
         if (root.activeView)
             return root.term !== "" || root.activeView.emptyMessage !== "";
         return root.term !== "";
-    }
-    readonly property string placeholder: {
-        if (root.activeView)
-            return root.activeView.placeholder || "Search anything…";
-        return root.calcMode ? "Calculate…" : "Search anything…";
-    }
-    readonly property var inputIcon: {
-        if (root.activeView)
-            return root.activeView.icon ?? Icons.search;
-        return root.calcMode ? Icons.calc : Icons.search;
-    }
-    readonly property string emptyMessage: {
-        if (root.activeView)
-            return root.activeView.emptyMessage;
-        if (root.calcMode)
-            return root.calc?.emptyMessage ?? "";
-        return "";
     }
     readonly property bool showSidepanel: !!root.activeView?.sidepanel && root.hasItems
     readonly property int sidepanelWidth: {
@@ -89,20 +89,22 @@ Surface {
     // Apps first then commands on an empty query; commands rank by alias,
     // title, then keyword and share source-order tie-breaking with apps.
     function matchRoot(term) {
-        const apps = root.apps?.entries ?? [];
-        const commands = root.commandEntries;
+        const apps = root.apps.items;
+        const commands = root.commandIndex;
         const query = Matcher.normalize(term).trim();
 
         if (!query) {
             const items = apps.slice();
-            for (const entry of commands)
-                items.push(entry.item);
+            for (const candidate of commands)
+                items.push(candidate.item);
             return items;
         }
 
+        const tokens = Matcher.tokenize(query);
+        const boundary = Matcher.boundary;
         const matches = [];
         for (let i = 0; i < apps.length; i++) {
-            const score = Matcher.score(apps[i].key, term);
+            const score = Matcher.scoreTokens(apps[i].key, tokens, boundary);
             if (score < 0)
                 continue;
             matches.push({
@@ -113,7 +115,7 @@ Surface {
             });
         }
         for (let i = 0; i < commands.length; i++) {
-            const rank = root.rankCommand(commands[i], query, term);
+            const rank = root.rankCommand(commands[i], query, tokens, boundary);
             if (!rank)
                 continue;
             matches.push({
@@ -127,20 +129,20 @@ Surface {
         return matches.map(match => match.item);
     }
 
-    function rankCommand(entry, query, term) {
-        if (entry.aliasKey) {
-            if (entry.aliasKey === query)
+    function rankCommand(candidate, query, tokens, boundary) {
+        if (candidate.aliasKey) {
+            if (candidate.aliasKey === query)
                 return { tier: 0, score: 0 };
-            if (entry.aliasKey.startsWith(query))
+            if (candidate.aliasKey.startsWith(query))
                 return { tier: 1, score: 0 };
         }
-        const titleScore = Matcher.score(entry.titleKey, term);
+        const titleScore = Matcher.scoreTokens(candidate.titleKey, tokens, boundary);
         if (titleScore >= 0)
             return { tier: 2, score: titleScore };
 
         let keywordScore = -1;
-        for (const key of entry.keywordKeys) {
-            const score = Matcher.score(key, term);
+        for (const key of candidate.keywordKeys) {
+            const score = Matcher.scoreTokens(key, tokens, boundary);
             if (score > keywordScore)
                 keywordScore = score;
         }
@@ -173,8 +175,8 @@ Surface {
             root.dismissed();
             return;
         }
-        if (root.calcMode) {
-            root.calc?.activate(item);
+        if (root.calcActive) {
+            root.calc.activate(item);
             root.dismissed();
         }
     }
@@ -209,9 +211,7 @@ Surface {
     }
 
     function syncCalc() {
-        if (!root.calc)
-            return;
-        const expression = root.calcMode ? root.text.slice(1).trim() : "";
+        const expression = root.calcActive ? root.text.slice(1).trim() : "";
         if (root.calc.expression !== expression)
             root.calc.expression = expression;
     }
@@ -251,7 +251,7 @@ Surface {
         listArea.resetPosition();
         root.syncCalc();
     }
-    onCalcModeChanged: root.syncCalc()
+    onCalcActiveChanged: root.syncCalc()
     onActiveViewChanged: root.activeView?.entered()
     Component.onCompleted: root.syncCalc()
 
@@ -316,7 +316,7 @@ Surface {
             PaletteList {
                 id: listArea
 
-                items: root.results
+                items: root.items
                 width: root.listWidth
                 height: contentArea.height
                 visible: !root.emptyVisible && root.listWidth > 0

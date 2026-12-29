@@ -77,7 +77,7 @@ Singleton {
 
     // Returns -1 when any token is not a subsequence of `key`, otherwise the
     // summed token score.
-    function scoreKey(key, tokens, boundary) {
+    function scoreTokens(key, tokens, boundary) {
         let total = 0;
         for (let t = 0; t < tokens.length; t++) {
             const score = root.scoreToken(tokens[t], key, boundary);
@@ -86,13 +86,6 @@ Singleton {
             total += score;
         }
         return total;
-    }
-
-    function score(key, term) {
-        const query = root.normalize(term).trim();
-        if (!query)
-            return 0;
-        return root.scoreKey(key, root.tokenize(query), root.boundary);
     }
 
     // Filters `items` by `term` and returns up to `limit` results ranked by
@@ -113,7 +106,7 @@ Singleton {
         const indices = [];
         const scores = [];
         for (let i = 0; i < items.length; i++) {
-            const total = root.scoreKey(items[i].key, tokens, boundary);
+            const total = root.scoreTokens(items[i].key, tokens, boundary);
             if (total >= 0) {
                 indices.push(i);
                 scores.push(total);

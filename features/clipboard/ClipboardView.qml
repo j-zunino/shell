@@ -9,14 +9,19 @@ View {
     id: root
 
     property int limit: 50
-    readonly property var entries: history.entries.map(entry => ({
-        id: entry.id,
-        title: entry.title,
-        kind: entry.kind,
-        key: Matcher.normalize(entry.title),
-        glyph: Icons[entry.kind] ?? []
-    }))
+    readonly property var sourceItems: history.entries.map(entry => ({
+            id: entry.id,
+            title: entry.title,
+            kind: entry.kind,
+            key: Matcher.normalize(entry.title),
+            glyph: Icons[entry.kind] ?? []
+        }))
 
+    items: {
+        if (!history.watching)
+            return [];
+        return Matcher.filter(root.sourceItems, root.query, root.limit);
+    }
     placeholder: "Search clipboard…"
     icon: Icons.clip
     sidepanel: {
@@ -27,11 +32,6 @@ View {
         return null;
     }
     loading: history.loading
-    results: {
-        if (!history.watching)
-            return [];
-        return Matcher.filter(root.entries, root.query, root.limit);
-    }
     emptyMessage: {
         if (!history.refreshed || history.loading)
             return "";
