@@ -10,7 +10,7 @@ Rectangle {
 
     radius: Theme.cornerRadius({
         outer: Theme.radius,
-        margin: PickerStyle.listPadding
+        margin: PaletteStyle.listPadding
     })
     color: root.highlighted ? Theme.selectedFill : "transparent"
 

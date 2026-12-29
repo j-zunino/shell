@@ -1,6 +1,6 @@
 import QtQuick
 import Quickshell
-import qs.features.picker
+import qs.features.palette
 
 Provider {
     id: root

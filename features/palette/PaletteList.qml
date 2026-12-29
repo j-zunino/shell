@@ -7,7 +7,7 @@ Item {
     id: root
 
     property var items: []
-    property int padding: PickerStyle.listPadding
+    property int padding: PaletteStyle.listPadding
 
     readonly property var currentItem: root.items[list.currentIndex] ?? null
     readonly property var emptyGlyph: []
@@ -121,7 +121,7 @@ Item {
     Component {
         id: defaultItem
 
-        PickerItem {
+        PaletteItem {
             icon: modelData.icon ?? ""
             glyph: modelData.glyph ?? root.emptyGlyph
             title: modelData.title ?? ""

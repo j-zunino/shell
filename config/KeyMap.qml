@@ -8,7 +8,7 @@ Singleton {
             common: {
                 "Escape": "close"
             },
-            picker: {
+            palette: {
                 "Enter": "accept",
                 "Tab": "accept",
                 "Down": "next",

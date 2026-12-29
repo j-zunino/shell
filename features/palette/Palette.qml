@@ -13,7 +13,7 @@ Surface {
 
     padding: 0
     spacing: 0
-    implicitWidth: PickerStyle.width
+    implicitWidth: PaletteStyle.width
 
     readonly property string term: {
         const prefixLength = root.provider?.prefix.length ?? 0;
@@ -109,7 +109,7 @@ Surface {
         when: root.provider !== null
     }
 
-    PickerInput {
+    PaletteInput {
         id: inputRow
 
         placeholder: root.provider?.placeholder ?? ""
@@ -128,7 +128,7 @@ Surface {
             id: indicator
 
             color: Theme.muted
-            width: PickerStyle.indicatorWidth
+            width: PaletteStyle.indicatorWidth
             height: separator.thickness
             visible: root.loading
             anchors.verticalCenter: parent.verticalCenter
@@ -136,7 +136,7 @@ Surface {
             XAnimator on x {
                 from: -indicator.width
                 to: separator.width
-                duration: PickerStyle.indicatorDuration
+                duration: PaletteStyle.indicatorDuration
                 loops: Animation.Infinite
                 running: root.loading
             }
@@ -147,13 +147,13 @@ Surface {
         id: contentArea
 
         width: parent.width
-        height: PickerStyle.listHeight + PickerStyle.listPadding * 2
+        height: PaletteStyle.listHeight + PaletteStyle.listPadding * 2
 
         Row {
             anchors.fill: parent
             spacing: 0
 
-            PickerList {
+            PaletteList {
                 id: listArea
 
                 items: root.results

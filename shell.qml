@@ -1,21 +1,21 @@
 import Quickshell
 import QtQuick
-import qs.features.picker
+import qs.features.palette
 import qs.features.providers
 import qs.ui
 
 ShellRoot {
     PopupWindow {
         id: launcher
-        name: "picker"
-        focusTarget: picker.input
+        name: "palette"
+        focusTarget: palette.input
         content: [
-            Picker {
-                id: picker
+            Palette {
+                id: palette
                 providers: [appsProvider, clipboardProvider, calcProvider]
 
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: parent.height * PickerStyle.topOffset
+                y: parent.height * PaletteStyle.topOffset
 
                 onDismissed: launcher.hide()
             },
@@ -30,7 +30,7 @@ ShellRoot {
             }
         ]
 
-        onOpened: arg => picker.text = arg
-        onHidden: picker.reset()
+        onOpened: arg => palette.text = arg
+        onHidden: palette.reset()
     }
 }

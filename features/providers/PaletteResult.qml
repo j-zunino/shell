@@ -2,10 +2,10 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.config
-import qs.features.picker
+import qs.features.palette
 import qs.ui
 
-PickerEntry {
+PaletteEntry {
     id: root
 
     property string value: ""

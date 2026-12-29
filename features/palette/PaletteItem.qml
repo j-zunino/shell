@@ -3,13 +3,13 @@ import Quickshell
 import qs.config
 import qs.ui
 
-PickerEntry {
+PaletteEntry {
     id: root
 
     property string icon: ""
     property var glyph: []
     property string title: ""
-    property int iconSize: PickerStyle.iconSize
+    property int iconSize: PaletteStyle.iconSize
 
     implicitHeight: {
         const contentHeight = Math.max(root.iconSize, titleText.implicitHeight);

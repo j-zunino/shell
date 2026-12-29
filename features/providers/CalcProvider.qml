@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.config
-import qs.features.picker
+import qs.features.palette
 import qs.services
 
 Provider {
@@ -54,7 +54,7 @@ Provider {
     Component {
         id: resultItem
 
-        PickerResult {
+        PaletteResult {
             value: modelData.expression ?? ""
             result: modelData.title ?? ""
         }

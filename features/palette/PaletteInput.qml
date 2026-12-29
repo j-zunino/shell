@@ -22,7 +22,7 @@ Item {
         id: field
 
         placeholder: root.placeholder
-        keyScope: "picker"
+        keyScope: "palette"
 
         anchors.left: parent.left
         anchors.right: glyph.left

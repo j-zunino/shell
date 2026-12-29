@@ -1,8 +1,8 @@
 import QtQuick
 import Quickshell
 
-// Base contract for picker providers: a provider supplies matching results and
-// handles selection/activation, while the picker owns query and currentItem.
+// Base contract for palette providers: a provider supplies matching results and
+// handles selection/activation, while the palette owns query and currentItem.
 Scope {
     id: root
 
@@ -12,8 +12,8 @@ Scope {
     property var icon: null             // input glyph override; null keeps default
     property string emptyMessage: ""    // shown even for an empty term
     property Component sidepanel: null  // shown only while results exist
-    // Fraction of the picker width used by the sidepanel.
-    property real sidepanelWidth: PickerStyle.sidepanelWidth
+    // Fraction of the palette width used by the sidepanel.
+    property real sidepanelWidth: PaletteStyle.sidepanelWidth
 
     property string query: ""           // input without the provider prefix
     property var currentItem: null
@@ -21,7 +21,7 @@ Scope {
     property bool loading: false
     // Entries: { id, title, key, icon?, glyph?, delegate?, ... }. `key` must be
     // Matcher.normalize'd; `delegate` is an optional Component following
-    // PickerEntry's interface. Extra fields stay provider-specific.
+    // PaletteEntry's interface. Extra fields stay provider-specific.
     property var results: []
 
     signal entered
