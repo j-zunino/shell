@@ -17,9 +17,12 @@ ShellRoot {
                 id: commands
                 commands: [clipboardCommand]
             },
+            CalcFallback {
+                id: calculator
+            },
             Palette {
                 id: palette
-                sources: [apps, commands]
+                sources: [apps, commands, calculator]
 
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: parent.height * PaletteStyle.topOffset

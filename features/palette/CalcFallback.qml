@@ -2,15 +2,26 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
+import qs.config
 import qs.services
 
-Scope {
+// Root fallback Source for inline calculation. Explicit `=` claims the palette
+// exclusively; eligible bare queries offer a Fallback Item only when the
+// palette consults it. Query interpretation, identity rules, metadata, empty
+// messages and copy activation stay in this Source.
+Source {
     id: root
 
-    property string expression: ""
-    property bool allowIdentity: true
-
-    readonly property bool loading: Calculator.busy
+    readonly property string term: root.query.trim()
+    readonly property bool explicitQuery: root.query.startsWith("=")
+    readonly property string expression: {
+        if (root.explicitQuery)
+            return root.query.slice(1).trim();
+        if (root.term.length >= 3)
+            return root.term;
+        return "";
+    }
+    readonly property bool allowIdentity: root.explicitQuery
     readonly property bool identityResult: {
         if (!Calculator.result)
             return false;
@@ -20,21 +31,36 @@ Scope {
             return true;
         return Calculator.plainNumber(formatted) && Calculator.plainNumber(Calculator.result) && Number(formatted) === Number(Calculator.result);
     }
-    readonly property string emptyMessage: {
-        if (!root.expression.trim())
+    readonly property var item: Calculator.result && (root.allowIdentity || !root.identityResult) ? ({
+            id: "calc",
+            title: Calculator.result,
+            key: Matcher.normalize(Calculator.result),
+            relevance: 0,
+            expression: Calculator.formatted || Calculator.expression,
+            value: root.clipboardValue(Calculator.result),
+            delegate: resultItem
+        }) : null
+
+    sourceRole: {
+        if (root.explicitQuery)
+            return "exclusive";
+        if (root.term.length >= 3)
+            return "fallback";
+        return "none";
+    }
+    items: root.sourceRole !== "none" && root.item ? [root.item] : []
+    loading: Calculator.busy
+    placeholder: "Calculate…"
+    icon: Icons.calc
+    statusMessage: {
+        if (root.sourceRole !== "exclusive")
+            return "";
+        if (!root.expression)
             return "Type an expression, e.g. 1/3 + 2/5";
         if (Calculator.failed)
             return "Can't evaluate “" + root.expression + "”";
         return "";
     }
-    readonly property var item: Calculator.result && (root.allowIdentity || !root.identityResult) ? ({
-            id: "calc",
-            title: Calculator.result,
-            key: Matcher.normalize(Calculator.result),
-            expression: Calculator.formatted || Calculator.expression,
-            value: root.clipboardValue(Calculator.result),
-            delegate: resultItem
-        }) : null
 
     onExpressionChanged: root.sync()
 
@@ -55,7 +81,8 @@ Scope {
     }
 
     function activate(item) {
-        Clipboard.copy(item.value);
+        Clipboard.copy(item?.value);
+        return null;
     }
 
     Component {

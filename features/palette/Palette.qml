@@ -11,69 +11,60 @@ Surface {
     property alias input: inputRow.input
     property var sources: []
     property var views: []
-    property CalcFallback calc: CalcFallback {}
 
     padding: 0
     spacing: 0
     implicitWidth: PaletteStyle.width
 
     readonly property string term: root.text.trim()
-    readonly property string placeholder: {
-        if (root.activeView)
-            return root.activeView.placeholder;
-        if (root.calcActive)
-            return "Calculate…";
-        return root.primarySource ? root.primarySource.placeholder : "";
-    }
-    readonly property string emptyMessage: {
-        if (root.activeView)
-            return root.activeView.emptyMessage;
-        if (root.calcActive)
-            return root.calc.emptyMessage;
-        return root.primarySource ? root.primarySource.emptyMessage : "";
-    }
-    readonly property string calcExpression: {
-        if (root.activeView)
-            return "";
-        if (root.calcActive)
-            return root.text.slice(1).trim();
-        if (root.fallbackEligible)
-            return root.term;
-        return "";
-    }
-    readonly property var inputIcon: {
-        if (root.activeView)
-            return root.activeView.icon;
-        if (root.calcActive)
-            return Icons.calc;
-        return root.primarySource ? root.primarySource.icon : [];
-    }
-    readonly property var primarySources: Array.from(root.sources ?? []).filter(source => source?.sourceRole === "primary")
-    readonly property var primarySource: root.primarySources.length ? root.primarySources[0] : null
-    readonly property bool primaryLoading: root.primarySources.some(source => source?.loading ?? false)
     readonly property var activeView: root.views.length ? root.views[root.views.length - 1] : null
-    readonly property bool calcActive: !root.activeView && root.text.startsWith("=")
-    readonly property bool fallbackEligible: !root.activeView && !root.calcActive && !root.primaryLoading && root.term.length >= 3 && root.rootItems.length === 0
-    readonly property bool calcShown: root.calcActive || root.fallbackEligible
-    readonly property var rootItems: {
-        if (root.activeView || root.calcActive)
+    readonly property var declaredSources: Array.from(root.sources ?? [])
+    readonly property var exclusiveSources: root.declaredSources.filter(source => source?.sourceRole === "exclusive")
+    readonly property var exclusiveSource: root.exclusiveSources.length ? root.exclusiveSources[0] : null
+    readonly property var primarySources: root.declaredSources.filter(source => source?.sourceRole === "primary")
+    readonly property var primarySource: root.primarySources.length ? root.primarySources[0] : null
+    readonly property var fallbackSources: root.declaredSources.filter(source => source?.sourceRole === "fallback")
+    readonly property var metadataSource: {
+        if (root.activeView)
+            return root.activeView;
+        if (root.exclusiveSource)
+            return root.exclusiveSource;
+        return root.primarySource;
+    }
+    readonly property string placeholder: root.metadataSource ? root.metadataSource.placeholder : ""
+    readonly property string emptyMessage: root.metadataSource ? root.metadataSource.emptyMessage : ""
+    readonly property var inputIcon: root.metadataSource ? root.metadataSource.icon : []
+    readonly property bool primaryLoading: root.primarySources.some(source => source?.loading ?? false)
+    readonly property var primaryItems: {
+        if (root.activeView || root.exclusiveSource)
             return [];
-        return root.mergePrimary();
+        return root.mergeSources(root.primarySources);
+    }
+    readonly property var fallbackItems: {
+        if (root.activeView || root.exclusiveSource || root.primaryLoading || root.primaryItems.length > 0)
+            return [];
+        return root.mergeSources(root.fallbackSources);
     }
     readonly property var items: {
         if (root.activeView)
             return root.activeView.items;
-        if (root.calcShown)
-            return root.calc.item ? [root.calc.item] : [];
-        return root.rootItems;
+        if (root.exclusiveSource)
+            return root.exclusiveSource.items ?? [];
+        if (root.primaryLoading || root.primaryItems.length > 0)
+            return root.primaryItems;
+        return root.fallbackItems;
     }
     readonly property bool hasItems: root.items.length > 0
     readonly property bool loading: {
         if (root.activeView)
             return root.activeView.loading;
-        if (root.calcShown)
-            return root.calc.loading;
-        return root.primaryLoading;
+        if (root.exclusiveSource)
+            return root.exclusiveSource.loading ?? false;
+        if (root.primaryLoading)
+            return true;
+        if (root.primaryItems.length > 0)
+            return false;
+        return root.fallbackSources.some(source => source?.loading ?? false);
     }
     readonly property bool emptyVisible: {
         if (root.loading || root.hasItems)
@@ -94,11 +85,10 @@ Surface {
 
     signal dismissed
 
-    // Merge primary Sources by Relevance, then declaration order. Ties keep the
+    // Merge Sources by Relevance, then declaration order. Ties keep the
     // declared Source order and each Source's own Item order, so an empty query
     // lists apps before commands.
-    function mergePrimary() {
-        const sources = root.primarySources;
+    function mergeSources(sources) {
         const merged = [];
         for (let i = 0; i < sources.length; i++) {
             const items = sources[i]?.items ?? [];
@@ -135,21 +125,7 @@ Surface {
     function accept(item) {
         if (!item)
             return;
-        if (root.activeView) {
-            const view = root.activeView;
-            const next = view.activate(item);
-            if (next)
-                root.pushView(next);
-            else
-                root.dismissed();
-            return;
-        }
-        if (root.calcShown) {
-            root.calc.activate(item);
-            root.dismissed();
-            return;
-        }
-        const source = root.sourceFor(item);
+        const source = root.activeView ?? root.sourceFor(item);
         if (!source)
             return;
         const next = source.activate(item);
@@ -226,18 +202,6 @@ Surface {
 
     onTextChanged: listArea.resetPosition()
     onActiveViewChanged: root.activeView?.entered()
-
-    Binding {
-        target: root.calc
-        property: "expression"
-        value: root.calcExpression
-    }
-
-    Binding {
-        target: root.calc
-        property: "allowIdentity"
-        value: root.calcActive
-    }
 
     Binding {
         target: root.activeView
