@@ -31,12 +31,12 @@ Surface {
             return root.calc.emptyMessage;
         return "";
     }
-    readonly property string calcQuery: {
+    readonly property string calcExpression: {
         if (root.activeView)
             return "";
         if (root.calcActive)
             return root.text.slice(1).trim();
-        if (root.fallbackActive)
+        if (root.fallbackEligible)
             return root.term;
         return "";
     }
@@ -47,7 +47,8 @@ Surface {
     }
     readonly property var activeView: root.views.length ? root.views[root.views.length - 1] : null
     readonly property bool calcActive: !root.activeView && root.text.startsWith("=")
-    readonly property bool fallbackActive: !root.activeView && !root.calcActive && root.term.length >= 3 && root.rootItems.length === 0
+    readonly property bool fallbackEligible: !root.activeView && !root.calcActive && root.term.length >= 3 && root.rootItems.length === 0
+    readonly property bool calcShown: root.calcActive || root.fallbackEligible
     readonly property var commandIndex: Array.from(root.commands).map((command, index) => ({
             command: command,
             titleKey: Matcher.normalize(command.title ?? ""),
@@ -70,7 +71,7 @@ Surface {
     readonly property var items: {
         if (root.activeView)
             return root.activeView.items;
-        if (root.calcActive || root.fallbackActive)
+        if (root.calcShown)
             return root.calc.item ? [root.calc.item] : [];
         return root.rootItems;
     }
@@ -78,7 +79,7 @@ Surface {
     readonly property bool loading: {
         if (root.activeView)
             return root.activeView.loading;
-        if (root.calcActive || root.fallbackActive)
+        if (root.calcShown)
             return root.calc.loading;
         return root.apps.loading;
     }
@@ -190,7 +191,7 @@ Surface {
             root.dismissed();
             return;
         }
-        if (root.calcActive || root.fallbackActive) {
+        if (root.calcShown) {
             root.calc.activate(item);
             root.dismissed();
         }
@@ -261,7 +262,13 @@ Surface {
     Binding {
         target: root.calc
         property: "expression"
-        value: root.calcQuery
+        value: root.calcExpression
+    }
+
+    Binding {
+        target: root.calc
+        property: "allowIdentity"
+        value: root.calcActive
     }
 
     Binding {
