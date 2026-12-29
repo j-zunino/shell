@@ -1,7 +1,7 @@
 import Quickshell
 import QtQuick
 import qs.features.palette
-import qs.features.providers
+import qs.features.clipboard
 import qs.ui
 
 ShellRoot {
@@ -12,25 +12,20 @@ ShellRoot {
         content: [
             Palette {
                 id: palette
-                providers: [appsProvider, clipboardProvider, calcProvider]
+                commands: [clipboardCommand]
 
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: parent.height * PaletteStyle.topOffset
 
                 onDismissed: popup.hide()
             },
-            AppsProvider {
-                id: appsProvider
-            },
-            ClipboardProvider {
-                id: clipboardProvider
-            },
-            CalcProvider {
-                id: calcProvider
+            ClipboardCommand {
+                id: clipboardCommand
             }
         ]
 
         onOpened: arg => palette.text = arg
         onHidden: palette.reset()
+        onAction: name => palette.handleAction(name)
     }
 }

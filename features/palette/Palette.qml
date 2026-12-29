@@ -9,34 +9,76 @@ Surface {
 
     property alias text: inputRow.text
     property alias input: inputRow.input
-    property var providers: []
+    property var commands: []
+    property var views: []
+    property Apps apps: Apps {}
+    property CalcFallback calc: CalcFallback {}
 
     padding: 0
     spacing: 0
     implicitWidth: PaletteStyle.width
 
-    readonly property string term: {
-        const prefixLength = root.provider?.prefix.length ?? 0;
-        return root.text.slice(prefixLength).trim();
+    readonly property string term: root.text.trim()
+    readonly property var activeView: root.views.length ? root.views[root.views.length - 1] : null
+    readonly property bool calcMode: !root.activeView && root.text.startsWith("=")
+    readonly property var commandEntries: Array.from(root.commands ?? []).map((command, index) => ({
+            command: command,
+            titleKey: Matcher.normalize(command.title ?? ""),
+            aliasKey: Matcher.normalize(command.alias ?? ""),
+            keywordKeys: Array.from(command.keywords ?? []).map(keyword => Matcher.normalize(keyword)),
+            item: {
+                id: "command:" + index,
+                title: command.title ?? "",
+                key: Matcher.normalize(command.title ?? ""),
+                icon: typeof command.icon === "string" ? command.icon : "",
+                glyph: Array.isArray(command.icon) ? command.icon : [],
+                command: command
+            }
+        }))
+    readonly property var results: {
+        if (root.activeView)
+            return root.activeView.results;
+        if (root.calcMode)
+            return root.calc?.item ? [root.calc.item] : [];
+        return root.matchRoot(root.term);
     }
-    readonly property var results: root.provider?.results ?? []
     readonly property bool hasItems: root.results.length > 0
-    readonly property bool loading: root.provider?.loading ?? false
+    readonly property bool loading: {
+        if (root.activeView)
+            return root.activeView.loading;
+        if (root.calcMode)
+            return root.calc?.loading ?? false;
+        return root.apps?.loading ?? false;
+    }
     readonly property bool emptyVisible: {
         if (root.loading || root.hasItems)
             return false;
-        return root.term !== "" || !!root.provider?.emptyMessage;
+        if (root.activeView)
+            return root.term !== "" || root.activeView.emptyMessage !== "";
+        return root.term !== "";
     }
-    readonly property var enabledProviders: {
-        // Rebuild only when providers change, not on every keystroke.
-        return Array.from(root.providers).filter(p => p && p.enabled);
+    readonly property string placeholder: {
+        if (root.activeView)
+            return root.activeView.placeholder || "Search anything…";
+        return root.calcMode ? "Calculate…" : "Search anything…";
     }
-    readonly property Provider provider: root.selectProvider(root.text)
-    readonly property bool showSidepanel: !!root.provider?.sidepanel && root.hasItems
+    readonly property var inputIcon: {
+        if (root.activeView)
+            return root.activeView.icon ?? Icons.search;
+        return root.calcMode ? Icons.calc : Icons.search;
+    }
+    readonly property string emptyMessage: {
+        if (root.activeView)
+            return root.activeView.emptyMessage;
+        if (root.calcMode)
+            return root.calc?.emptyMessage ?? "";
+        return "";
+    }
+    readonly property bool showSidepanel: !!root.activeView?.sidepanel && root.hasItems
     readonly property int sidepanelWidth: {
         if (!root.showSidepanel)
             return 0;
-        const ratio = Math.max(0, Math.min(1, root.provider.sidepanelWidth));
+        const ratio = Math.max(0, Math.min(1, root.activeView.sidepanelWidth));
         return Math.round(contentArea.width * ratio);
     }
     readonly property int listWidth: Math.max(0, contentArea.width - root.sidepanelWidth)
@@ -44,31 +86,134 @@ Surface {
 
     signal dismissed
 
+    // Apps first then commands on an empty query; commands rank by alias,
+    // title, then keyword and share source-order tie-breaking with apps.
+    function matchRoot(term) {
+        const apps = root.apps?.entries ?? [];
+        const commands = root.commandEntries;
+        const query = Matcher.normalize(term).trim();
+
+        if (!query) {
+            const items = apps.slice();
+            for (const entry of commands)
+                items.push(entry.item);
+            return items;
+        }
+
+        const matches = [];
+        for (let i = 0; i < apps.length; i++) {
+            const score = Matcher.score(apps[i].key, term);
+            if (score < 0)
+                continue;
+            matches.push({
+                item: apps[i],
+                tier: 2,
+                score: score,
+                order: i
+            });
+        }
+        for (let i = 0; i < commands.length; i++) {
+            const rank = root.rankCommand(commands[i], query, term);
+            if (!rank)
+                continue;
+            matches.push({
+                item: commands[i].item,
+                tier: rank.tier,
+                score: rank.score,
+                order: apps.length + i
+            });
+        }
+        matches.sort((a, b) => a.tier - b.tier || b.score - a.score || a.order - b.order);
+        return matches.map(match => match.item);
+    }
+
+    function rankCommand(entry, query, term) {
+        if (entry.aliasKey) {
+            if (entry.aliasKey === query)
+                return { tier: 0, score: 0 };
+            if (entry.aliasKey.startsWith(query))
+                return { tier: 1, score: 0 };
+        }
+        const titleScore = Matcher.score(entry.titleKey, term);
+        if (titleScore >= 0)
+            return { tier: 2, score: titleScore };
+
+        let keywordScore = -1;
+        for (const key of entry.keywordKeys) {
+            const score = Matcher.score(key, term);
+            if (score > keywordScore)
+                keywordScore = score;
+        }
+        if (keywordScore >= 0)
+            return { tier: 3, score: keywordScore };
+        return null;
+    }
+
     function accept(item) {
         if (!item)
             return;
-        const provider = root.provider;
-        root.dismissed();
-        provider?.activated(item);
+        if (root.activeView) {
+            const view = root.activeView;
+            view.activated(item);
+            root.dismissed();
+            return;
+        }
+        if (item.command) {
+            const command = item.command;
+            if (command.view) {
+                root.pushView(command.view);
+                return;
+            }
+            command.run();
+            root.dismissed();
+            return;
+        }
+        if (item.entry) {
+            item.entry.execute();
+            root.dismissed();
+            return;
+        }
+        if (root.calcMode) {
+            root.calc?.activate(item);
+            root.dismissed();
+        }
     }
 
-    function reset() {
+    function pushView(component) {
+        const view = component.createObject(root);
+        if (!view)
+            return;
+        root.text = "";
+        listArea.resetPosition();
+        root.views = root.views.concat([view]);
+    }
+
+    function popView() {
+        if (root.views.length === 0)
+            return;
+        const view = root.views[root.views.length - 1];
+        root.views = root.views.slice(0, -1);
+        view?.destroy();
         root.text = "";
         listArea.resetPosition();
     }
 
-    // Longest matching prefix wins so providers can share initial characters.
-    function selectProvider(text) {
-        let best = null;
-        for (const candidate of root.enabledProviders) {
-            if (!candidate.prefix || !text.startsWith(candidate.prefix))
-                continue;
-            if (!best || candidate.prefix.length > best.prefix.length)
-                best = candidate;
-        }
-        if (best)
-            return best;
-        return root.enabledProviders.find(candidate => !candidate.prefix) ?? null;
+    function reset() {
+        const views = root.views;
+        root.views = [];
+        for (const view of views)
+            view?.destroy();
+        root.text = "";
+        listArea.resetPosition();
+        root.syncCalc();
+    }
+
+    function syncCalc() {
+        if (!root.calc)
+            return;
+        const expression = root.calcMode ? root.text.slice(1).trim() : "";
+        if (root.calc.expression !== expression)
+            root.calc.expression = expression;
     }
 
     function handleAction(name) {
@@ -87,33 +232,48 @@ Surface {
             listArea.next();
             return;
         }
-        if (name === "prev")
+        if (name === "prev") {
             listArea.previous();
+            return;
+        }
+        if (name === "back") {
+            if (root.activeView)
+                root.popView();
+            else
+                root.dismissed();
+            return;
+        }
+        if (name === "pop")
+            root.popView();
     }
 
-    onTextChanged: listArea.resetPosition()
-    onProviderChanged: root.provider?.entered()
-    Component.onCompleted: root.provider?.entered()
+    onTextChanged: {
+        listArea.resetPosition();
+        root.syncCalc();
+    }
+    onCalcModeChanged: root.syncCalc()
+    onActiveViewChanged: root.activeView?.entered()
+    Component.onCompleted: root.syncCalc()
 
     Binding {
-        target: root.provider
+        target: root.activeView
         property: "query"
         value: root.term
-        when: root.provider !== null
+        when: root.activeView !== null
     }
 
     Binding {
-        target: root.provider
+        target: root.activeView
         property: "currentItem"
         value: root.currentItem
-        when: root.provider !== null
+        when: root.activeView !== null
     }
 
     PaletteInput {
         id: inputRow
 
-        placeholder: root.provider?.placeholder ?? ""
-        icon: root.provider?.icon ?? Icons.search
+        placeholder: root.placeholder
+        icon: root.inputIcon
         width: parent.width
 
         onAction: name => root.handleAction(name)
@@ -189,7 +349,7 @@ Surface {
                     anchors.left: sidepanelSeparator.right
                     anchors.right: parent.right
                     active: sidepanel.visible
-                    sourceComponent: root.provider?.sidepanel
+                    sourceComponent: root.activeView?.sidepanel
                 }
             }
         }
@@ -197,8 +357,8 @@ Surface {
         EmptyState {
             title: "No results"
             description: {
-                if (root.provider?.emptyMessage)
-                    return root.provider.emptyMessage;
+                if (root.emptyMessage)
+                    return root.emptyMessage;
                 return "No matches for “" + root.term + "”";
             }
             anchors.fill: parent

@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.config
-import qs.features.palette
 import qs.ui
 
 PaletteDelegate {

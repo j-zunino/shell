@@ -15,7 +15,7 @@ Singleton {
         return table;
     }
 
-    // Providers must normalize item keys once so matching never re-normalizes
+    // Views must normalize item keys once so matching never re-normalizes
     // entries per keystroke.
     function normalize(text) {
         const lowered = String(text ?? "").toLowerCase();
@@ -71,6 +71,30 @@ Singleton {
         return score - Math.min(MAX_GAP_PENALTY, Math.floor(gap * GAP_PENALTY));
     }
 
+    function tokenize(query) {
+        return query.split(/\s+/).map(part => part.split(""));
+    }
+
+    // Returns -1 when any token is not a subsequence of `key`, otherwise the
+    // summed token score.
+    function scoreKey(key, tokens, boundary) {
+        let total = 0;
+        for (let t = 0; t < tokens.length; t++) {
+            const score = root.scoreToken(tokens[t], key, boundary);
+            if (score < 0)
+                return -1;
+            total += score;
+        }
+        return total;
+    }
+
+    function score(key, term) {
+        const query = root.normalize(term).trim();
+        if (!query)
+            return 0;
+        return root.scoreKey(key, root.tokenize(query), root.boundary);
+    }
+
     // Filters `items` by `term` and returns up to `limit` results ranked by
     // relevance. Every whitespace-separated token must match as a subsequence;
     // consecutive runs and word starts rank higher, gaps are penalized, and
@@ -81,7 +105,7 @@ Singleton {
         if (!query)
             return items.slice(0, max);
 
-        const tokens = query.split(/\s+/).map(part => part.split(""));
+        const tokens = root.tokenize(query);
         const boundary = root.boundary;
 
         // Parallel arrays avoid one object allocation per match, which
@@ -89,18 +113,8 @@ Singleton {
         const indices = [];
         const scores = [];
         for (let i = 0; i < items.length; i++) {
-            const key = items[i].key;
-            let total = 0;
-            let matched = true;
-            for (let t = 0; t < tokens.length; t++) {
-                const score = root.scoreToken(tokens[t], key, boundary);
-                if (score < 0) {
-                    matched = false;
-                    break;
-                }
-                total += score;
-            }
-            if (matched) {
+            const total = root.scoreKey(items[i].key, tokens, boundary);
+            if (total >= 0) {
                 indices.push(i);
                 scores.push(total);
             }

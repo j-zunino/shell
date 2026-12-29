@@ -31,6 +31,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
 
         onAction: name => root.action(name)
+        onEmptyBackspace: root.action("pop")
     }
 
     Glyph {

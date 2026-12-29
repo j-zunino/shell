@@ -16,6 +16,7 @@ TextInput {
     selectionColor: Theme.opacity(Theme.fg, Theme.selectionOpacity)
 
     signal action(string name)
+    signal emptyBackspace()
 
     cursorDelegate: Rectangle {
         width: 2
@@ -42,6 +43,11 @@ TextInput {
         if (a) {
             e.accepted = true;
             root.action(a);
+            return;
+        }
+        if (e.key === Qt.Key_Backspace && root.text === "") {
+            e.accepted = true;
+            root.emptyBackspace();
         }
     }
 }

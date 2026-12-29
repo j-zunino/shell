@@ -1,35 +1,33 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import qs.config
-import qs.features.palette
+import Quickshell
 import qs.services
 
-Provider {
+// Calculator fallback used by the palette for "=" expressions.
+Scope {
     id: root
 
-    prefix: "="
-    icon: Icons.calc
-    placeholder: "Calculate…"
+    property string expression: ""
 
-    loading: Calculator.busy
-    results: Calculator.result ? [
-        {
+    readonly property bool loading: Calculator.busy
+    readonly property string emptyMessage: {
+        if (!root.expression.trim())
+            return "Type an expression, e.g. 1/3 + 2/5";
+        if (Calculator.failed)
+            return "Can't evaluate “" + root.expression + "”";
+        return "";
+    }
+    readonly property var item: Calculator.result ? ({
             id: "calc",
             title: Calculator.result,
             key: Matcher.normalize(Calculator.result),
             expression: Calculator.formatted || Calculator.expression,
             value: root.clipboardValue(Calculator.result),
             delegate: resultItem
-        }
-    ] : []
-    emptyMessage: {
-        if (!root.query.trim())
-            return "Type an expression, e.g. 1/3 + 2/5";
-        if (Calculator.failed)
-            return "Can't evaluate “" + root.query + "”";
-        return "";
-    }
+        }) : null
+
+    onExpressionChanged: root.sync()
 
     // Copy one exact value from "a = b" or "a ≈ b", keeping equation solutions like "x = 2" whole.
     function clipboardValue(text) {
@@ -42,14 +40,14 @@ Provider {
     }
 
     function sync() {
-        if (Calculator.expression === root.query && !Calculator.failed)
+        if (Calculator.expression === root.expression && !Calculator.failed)
             return;
-        Calculator.evaluate(root.query);
+        Calculator.evaluate(root.expression);
     }
 
-    onQueryChanged: root.sync()
-    onEntered: root.sync()
-    onActivated: item => Clipboard.copy(item.value)
+    function activate(item) {
+        Clipboard.copy(item.value);
+    }
 
     Component {
         id: resultItem

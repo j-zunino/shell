@@ -9,6 +9,7 @@ Singleton {
                 "Escape": "close"
             },
             palette: {
+                "Escape": "back",
                 "Enter": "accept",
                 "Tab": "accept",
                 "Down": "next",

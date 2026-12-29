@@ -1,20 +1,15 @@
 import QtQuick
 import Quickshell
-import qs.features.palette
 
-Provider {
+// Root search applications source. Entries carry the palette item fields plus
+// the desktop entry used for execution.
+Scope {
     id: root
-
-    property int limit: 50
-
-    placeholder: "Search anything…"
 
     property var desktopEntries: DesktopEntries.applications.values
     property bool built: false
     property var entries: []
-
-    loading: settle.running
-    results: Matcher.filter(root.entries, root.query, root.limit)
+    readonly property bool loading: settle.running
 
     function rebuild() {
         root.built = true;
@@ -30,17 +25,12 @@ Provider {
             }));
     }
 
-    onEntered: {
-        if (!root.built)
-            root.rebuild();
-    }
-
     onDesktopEntriesChanged: {
         if (root.built)
             settle.restart();
     }
 
-    onActivated: item => item.entry.execute()
+    Component.onCompleted: root.rebuild()
 
     Timer {
         id: settle

@@ -5,7 +5,7 @@ import qs.config
 import qs.features.palette
 import qs.services
 
-Provider {
+View {
     id: root
 
     property int limit: 50
@@ -17,9 +17,8 @@ Provider {
         glyph: Icons[entry.kind] ?? []
     }))
 
-    prefix: "!"
-    icon: Icons.clip
     placeholder: "Search clipboard…"
+    icon: Icons.clip
     sidepanel: {
         if (history.previewKind === "image")
             return imagePreview;
@@ -27,7 +26,6 @@ Provider {
             return textPreview;
         return null;
     }
-
     loading: history.loading
     results: {
         if (!history.watching)
