@@ -88,15 +88,26 @@ Singleton {
         return total;
     }
 
-    // Filters `items` by `term` and returns up to `limit` results ranked by
-    // relevance. Every whitespace-separated token must match as a subsequence;
-    // consecutive runs and word starts rank higher, gaps are penalized, and
-    // ties keep source order. Items must carry a normalized `key`.
-    function filter(items, term, limit) {
+    // Selects `items` by `term` and returns the matched item indices and
+    // relevance scores in ranked order. Every whitespace-separated token must
+    // match as a subsequence; consecutive runs and word starts rank higher,
+    // gaps are penalized, and ties keep source order. Items must carry a
+    // normalized `key`.
+    function select(items, term, limit) {
         const query = normalize(term).trim();
         const max = limit ?? items.length;
-        if (!query)
-            return items.slice(0, max);
+        const selected = {
+            indices: [],
+            scores: []
+        };
+        if (!query) {
+            const count = Math.min(max, items.length);
+            for (let i = 0; i < count; i++) {
+                selected.indices.push(i);
+                selected.scores.push(0);
+            }
+            return selected;
+        }
 
         const tokens = root.tokenize(query);
         const boundary = root.boundary;
@@ -119,10 +130,33 @@ Singleton {
             order.push(k);
         order.sort((a, b) => scores[b] - scores[a] || indices[a] - indices[b]);
 
-        const results = [];
         const count = Math.min(max, order.length);
-        for (let k = 0; k < count; k++)
-            results.push(items[indices[order[k]]]);
+        for (let k = 0; k < count; k++) {
+            selected.indices.push(indices[order[k]]);
+            selected.scores.push(scores[order[k]]);
+        }
+        return selected;
+    }
+
+    // Filters `items` by `term` and returns up to `limit` results ranked by
+    // relevance, preserving item identity. Ties keep source order.
+    function filter(items, term, limit) {
+        const selected = root.select(items, term, limit);
+        const results = [];
+        for (let k = 0; k < selected.indices.length; k++)
+            results.push(items[selected.indices[k]]);
+        return results;
+    }
+
+    // Filters `items` by `term` and returns up to `limit` Item copies ranked by
+    // Relevance, each carrying its numeric `relevance` score.
+    function rank(items, term, limit) {
+        const selected = root.select(items, term, limit);
+        const results = [];
+        for (let k = 0; k < selected.indices.length; k++) {
+            const item = items[selected.indices[k]];
+            results.push(Object.assign({}, item, { relevance: selected.scores[k] }));
+        }
         return results;
     }
 }

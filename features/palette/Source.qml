@@ -34,9 +34,10 @@ Scope {
     property var currentItem: null
 
     property bool loading: false
-    // Items: { id, title, key, icon?, glyph?, delegate?, ... }. `key` must be
-    // Matcher.normalize'd; `delegate` is an optional Component following
-    // PaletteDelegate's interface. Extra fields stay source-specific.
+    // Items: { id, title, key, relevance, icon?, glyph?, delegate?, ... }.
+    // `key` must be Matcher.normalize'd; `relevance` is the numeric ranking
+    // produced by the matcher helper; `delegate` is an optional Component
+    // following PaletteDelegate's interface. Extra fields stay source-specific.
     property var items: []
 
     // Dynamic Source role for the current query:
