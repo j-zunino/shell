@@ -21,7 +21,7 @@ Surface {
     readonly property string term: root.text.trim()
     readonly property string placeholder: {
         if (root.activeView)
-            return root.activeView.placeholder || "Search anything…";
+            return root.activeView.placeholder;
         return root.calcActive ? "Calculate…" : "Search anything…";
     }
     readonly property string emptyMessage: {
@@ -42,7 +42,7 @@ Surface {
     }
     readonly property var inputIcon: {
         if (root.activeView)
-            return root.activeView.icon ?? Icons.search;
+            return root.activeView.icon;
         return root.calcActive ? Icons.calc : Icons.search;
     }
     readonly property var activeView: root.views.length ? root.views[root.views.length - 1] : null
@@ -172,8 +172,11 @@ Surface {
             return;
         if (root.activeView) {
             const view = root.activeView;
-            view.activated(item);
-            root.dismissed();
+            const next = view.activate(item);
+            if (next)
+                root.pushView(next);
+            else
+                root.dismissed();
             return;
         }
         if (item.command) {
@@ -274,7 +277,7 @@ Surface {
     Binding {
         target: root.activeView
         property: "query"
-        value: root.term
+        value: root.text
         when: root.activeView !== null
     }
 

@@ -15,7 +15,7 @@ Singleton {
         return table;
     }
 
-    // Views must normalize item keys once so matching never re-normalizes
+    // Sources must normalize item keys once so matching never re-normalizes
     // entries per keystroke.
     function normalize(text) {
         const lowered = String(text ?? "").toLowerCase();

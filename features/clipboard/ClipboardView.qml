@@ -5,7 +5,7 @@ import qs.config
 import qs.features.palette
 import qs.services
 
-View {
+Source {
     id: root
 
     property int limit: 50
@@ -32,7 +32,7 @@ View {
         return null;
     }
     loading: history.loading
-    emptyMessage: {
+    statusMessage: {
         if (!history.refreshed || history.loading)
             return "";
         if (!history.watching)
@@ -43,7 +43,11 @@ View {
     }
 
     onEntered: history.refresh()
-    onActivated: item => Clipboard.copyEntry(item?.id)
+
+    function activate(item) {
+        Clipboard.copyEntry(item?.id);
+        return null;
+    }
 
     ClipboardHistory {
         id: history
