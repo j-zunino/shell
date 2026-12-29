@@ -6,7 +6,7 @@ import qs.ui
 
 ShellRoot {
     PopupWindow {
-        id: launcher
+        id: popup
         name: "palette"
         focusTarget: palette.input
         content: [
@@ -17,7 +17,7 @@ ShellRoot {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: parent.height * PaletteStyle.topOffset
 
-                onDismissed: launcher.hide()
+                onDismissed: popup.hide()
             },
             AppsProvider {
                 id: appsProvider

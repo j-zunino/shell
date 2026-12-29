@@ -3,7 +3,7 @@ import Quickshell
 import qs.config
 import qs.ui
 
-PaletteEntry {
+PaletteDelegate {
     id: root
 
     property string icon: ""

@@ -5,7 +5,7 @@ import qs.config
 import qs.features.palette
 import qs.ui
 
-PaletteEntry {
+PaletteDelegate {
     id: root
 
     property string value: ""

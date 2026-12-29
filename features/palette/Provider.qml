@@ -21,7 +21,7 @@ Scope {
     property bool loading: false
     // Entries: { id, title, key, icon?, glyph?, delegate?, ... }. `key` must be
     // Matcher.normalize'd; `delegate` is an optional Component following
-    // PaletteEntry's interface. Extra fields stay provider-specific.
+    // PaletteDelegate's interface. Extra fields stay provider-specific.
     property var results: []
 
     signal entered

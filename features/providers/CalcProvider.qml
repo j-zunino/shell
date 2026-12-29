@@ -54,7 +54,7 @@ Provider {
     Component {
         id: resultItem
 
-        PaletteResult {
+        CalcDelegate {
             value: modelData.expression ?? ""
             result: modelData.title ?? ""
         }
