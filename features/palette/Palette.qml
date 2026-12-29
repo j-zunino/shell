@@ -10,7 +10,6 @@ Surface {
     property alias text: inputRow.text
     property alias input: inputRow.input
     property var sources: []
-    property var commands: []
     property var views: []
     property CalcFallback calc: CalcFallback {}
 
@@ -49,30 +48,17 @@ Surface {
             return Icons.calc;
         return root.primarySource ? root.primarySource.icon : [];
     }
-    readonly property var primarySource: root.sources.length ? root.sources[0] : null
-    readonly property bool primaryLoading: root.primarySource ? root.primarySource.loading : false
+    readonly property var primarySources: Array.from(root.sources ?? []).filter(source => source?.sourceRole === "primary")
+    readonly property var primarySource: root.primarySources.length ? root.primarySources[0] : null
+    readonly property bool primaryLoading: root.primarySources.some(source => source?.loading ?? false)
     readonly property var activeView: root.views.length ? root.views[root.views.length - 1] : null
     readonly property bool calcActive: !root.activeView && root.text.startsWith("=")
     readonly property bool fallbackEligible: !root.activeView && !root.calcActive && !root.primaryLoading && root.term.length >= 3 && root.rootItems.length === 0
     readonly property bool calcShown: root.calcActive || root.fallbackEligible
-    readonly property var commandIndex: Array.from(root.commands).map((command, index) => ({
-            command: command,
-            titleKey: Matcher.normalize(command.title ?? ""),
-            aliasKey: Matcher.normalize(command.alias ?? ""),
-            keywordKeys: Array.from(command.keywords ?? []).map(keyword => Matcher.normalize(keyword)),
-            item: {
-                id: "command:" + index,
-                title: command.title ?? "",
-                key: Matcher.normalize(command.title ?? ""),
-                icon: typeof command.icon === "string" ? command.icon : "",
-                glyph: Array.isArray(command.icon) ? command.icon : [],
-                command: command
-            }
-        }))
     readonly property var rootItems: {
         if (root.activeView || root.calcActive)
             return [];
-        return root.matchRoot(root.term);
+        return root.mergePrimary();
     }
     readonly property var items: {
         if (root.activeView)
@@ -108,65 +94,41 @@ Surface {
 
     signal dismissed
 
-    // Apps first then commands on an empty query; commands rank by alias,
-    // title, then keyword and share source-order tie-breaking with apps.
-    function matchRoot(term) {
-        const apps = root.primarySource ? root.primarySource.items : [];
-        const commands = root.commandIndex;
-        const query = Matcher.normalize(term).trim();
-
-        if (!query) {
-            const items = apps.slice();
-            for (const candidate of commands)
-                items.push(candidate.item);
-            return items;
+    // Merge primary Sources by Relevance, then declaration order. Ties keep the
+    // declared Source order and each Source's own Item order, so an empty query
+    // lists apps before commands.
+    function mergePrimary() {
+        const sources = root.primarySources;
+        const merged = [];
+        for (let i = 0; i < sources.length; i++) {
+            const items = sources[i]?.items ?? [];
+            for (let j = 0; j < items.length; j++) {
+                merged.push({
+                    item: items[j],
+                    relevance: items[j]?.relevance ?? 0,
+                    source: i,
+                    order: j
+                });
+            }
         }
-
-        const tokens = Matcher.tokenize(query);
-        const boundary = Matcher.boundary;
-        const matches = [];
-        for (let i = 0; i < apps.length; i++) {
-            matches.push({
-                item: apps[i],
-                tier: 2,
-                score: apps[i].relevance ?? 0,
-                order: i
-            });
-        }
-        for (let i = 0; i < commands.length; i++) {
-            const rank = root.rankCommand(commands[i], query, tokens, boundary);
-            if (!rank)
-                continue;
-            matches.push({
-                item: commands[i].item,
-                tier: rank.tier,
-                score: rank.score,
-                order: apps.length + i
-            });
-        }
-        matches.sort((a, b) => a.tier - b.tier || b.score - a.score || a.order - b.order);
-        return matches.map(match => match.item);
+        merged.sort((a, b) => {
+            if (a.relevance !== b.relevance)
+                return a.relevance > b.relevance ? -1 : 1;
+            return a.source - b.source || a.order - b.order;
+        });
+        return merged.map(entry => entry.item);
     }
 
-    function rankCommand(candidate, query, tokens, boundary) {
-        if (candidate.aliasKey) {
-            if (candidate.aliasKey === query)
-                return { tier: 0, score: 0 };
-            if (candidate.aliasKey.startsWith(query))
-                return { tier: 1, score: 0 };
+    // The Item's owning Source activates it; the palette only applies the
+    // done-or-View outcome.
+    function sourceFor(item) {
+        for (const source of root.sources ?? []) {
+            const items = source?.items ?? [];
+            for (let i = 0; i < items.length; i++) {
+                if (items[i] === item)
+                    return source;
+            }
         }
-        const titleScore = Matcher.scoreTokens(candidate.titleKey, tokens, boundary);
-        if (titleScore >= 0)
-            return { tier: 2, score: titleScore };
-
-        let keywordScore = -1;
-        for (const key of candidate.keywordKeys) {
-            const score = Matcher.scoreTokens(key, tokens, boundary);
-            if (score > keywordScore)
-                keywordScore = score;
-        }
-        if (keywordScore >= 0)
-            return { tier: 3, score: keywordScore };
         return null;
     }
 
@@ -182,22 +144,12 @@ Surface {
                 root.dismissed();
             return;
         }
-        if (item.command) {
-            const command = item.command;
-            if (command.view) {
-                root.pushView(command.view);
-                return;
-            }
-            command.run();
-            root.dismissed();
-            return;
-        }
         if (root.calcShown) {
             root.calc.activate(item);
             root.dismissed();
             return;
         }
-        const source = root.primarySource;
+        const source = root.sourceFor(item);
         if (!source)
             return;
         const next = source.activate(item);

@@ -13,10 +13,13 @@ ShellRoot {
             Apps {
                 id: apps
             },
+            Commands {
+                id: commands
+                commands: [clipboardCommand]
+            },
             Palette {
                 id: palette
-                sources: [apps]
-                commands: [clipboardCommand]
+                sources: [apps, commands]
 
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: parent.height * PaletteStyle.topOffset
