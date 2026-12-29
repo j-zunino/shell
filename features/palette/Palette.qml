@@ -11,12 +11,14 @@ Surface {
     property alias input: inputRow.input
     property var sources: []
     property var views: []
+    // True while the palette is open and root Sources have entered; gates
+    // dynamic role activation so typing cannot fire entered outside an open palette.
+    property bool active: false
 
     padding: 0
     spacing: 0
     implicitWidth: PaletteStyle.width
 
-    readonly property string term: root.text.trim()
     readonly property var activeView: root.views.length ? root.views[root.views.length - 1] : null
     readonly property var declaredSources: Array.from(root.sources ?? [])
     readonly property var exclusiveSources: root.declaredSources.filter(source => source?.sourceRole === "exclusive")
@@ -66,18 +68,12 @@ Surface {
             return false;
         return root.fallbackSources.some(source => source?.loading ?? false);
     }
-    readonly property bool emptyVisible: {
-        if (root.loading || root.hasItems)
-            return false;
-        if (root.activeView)
-            return root.term !== "" || root.activeView.emptyMessage !== "";
-        return root.term !== "";
-    }
-    readonly property bool showSidepanel: !!root.activeView?.sidepanel && root.hasItems
+    readonly property bool emptyVisible: !root.loading && !root.hasItems && root.emptyMessage !== ""
+    readonly property bool showSidepanel: !!root.metadataSource?.sidepanel && root.hasItems
     readonly property int sidepanelWidth: {
         if (!root.showSidepanel)
             return 0;
-        const ratio = Math.max(0, Math.min(1, root.activeView.sidepanelWidth));
+        const ratio = Math.max(0, Math.min(1, root.metadataSource.sidepanelWidth));
         return Math.round(contentArea.width * ratio);
     }
     readonly property int listWidth: Math.max(0, contentArea.width - root.sidepanelWidth)
@@ -137,36 +133,38 @@ Surface {
 
     // Root Sources enter when the palette opens, not on every keystroke.
     function enter() {
+        root.active = true;
         for (const source of root.sources)
             source?.entered();
+    }
+
+    // All view stack changes tear down removed Views and clear the shared
+    // input through this one path.
+    function setViews(next) {
+        const removed = root.views.filter(view => !next.includes(view));
+        root.text = "";
+        listArea.resetPosition();
+        root.views = next;
+        for (const view of removed)
+            view?.destroy();
     }
 
     function pushView(component) {
         const view = component.createObject(root);
         if (!view)
             return;
-        root.text = "";
-        listArea.resetPosition();
-        root.views = root.views.concat([view]);
+        root.setViews(root.views.concat([view]));
     }
 
     function popView() {
         if (root.views.length === 0)
             return;
-        const view = root.views[root.views.length - 1];
-        root.views = root.views.slice(0, -1);
-        view?.destroy();
-        root.text = "";
-        listArea.resetPosition();
+        root.setViews(root.views.slice(0, -1));
     }
 
     function reset() {
-        const views = root.views;
-        root.views = [];
-        for (const view of views)
-            view?.destroy();
-        root.text = "";
-        listArea.resetPosition();
+        root.active = false;
+        root.setViews([]);
     }
 
     function handleAction(name) {
@@ -238,6 +236,34 @@ Surface {
             target: modelData
             property: "currentItem"
             value: root.currentItem
+        }
+    }
+
+    Instantiator {
+        model: root.activeView ? [root.activeView].concat(root.declaredSources) : root.declaredSources
+
+        delegate: Connections {
+            id: lifecycle
+
+            required property var modelData
+            property string previousRole: "none"
+            property bool ready: false
+
+            target: modelData
+
+            Component.onCompleted: {
+                lifecycle.previousRole = modelData?.sourceRole ?? "none";
+                lifecycle.ready = true;
+            }
+
+            function onSourceRoleChanged() {
+                if (!lifecycle.ready)
+                    return;
+                const next = modelData?.sourceRole ?? "none";
+                if (root.active && next !== "none" && next !== lifecycle.previousRole)
+                    modelData.entered();
+                lifecycle.previousRole = next;
+            }
         }
     }
 
@@ -321,7 +347,7 @@ Surface {
                     anchors.left: sidepanelSeparator.right
                     anchors.right: parent.right
                     active: sidepanel.visible
-                    sourceComponent: root.activeView?.sidepanel
+                    sourceComponent: root.metadataSource?.sidepanel
                 }
             }
         }
