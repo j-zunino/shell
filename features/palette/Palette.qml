@@ -9,9 +9,9 @@ Surface {
 
     property alias text: inputRow.text
     property alias input: inputRow.input
+    property var sources: []
     property var commands: []
     property var views: []
-    property Apps apps: Apps {}
     property CalcFallback calc: CalcFallback {}
 
     padding: 0
@@ -22,14 +22,16 @@ Surface {
     readonly property string placeholder: {
         if (root.activeView)
             return root.activeView.placeholder;
-        return root.calcActive ? "Calculate…" : "Search anything…";
+        if (root.calcActive)
+            return "Calculate…";
+        return root.primarySource ? root.primarySource.placeholder : "";
     }
     readonly property string emptyMessage: {
         if (root.activeView)
             return root.activeView.emptyMessage;
         if (root.calcActive)
             return root.calc.emptyMessage;
-        return "";
+        return root.primarySource ? root.primarySource.emptyMessage : "";
     }
     readonly property string calcExpression: {
         if (root.activeView)
@@ -43,11 +45,15 @@ Surface {
     readonly property var inputIcon: {
         if (root.activeView)
             return root.activeView.icon;
-        return root.calcActive ? Icons.calc : Icons.search;
+        if (root.calcActive)
+            return Icons.calc;
+        return root.primarySource ? root.primarySource.icon : [];
     }
+    readonly property var primarySource: root.sources.length ? root.sources[0] : null
+    readonly property bool primaryLoading: root.primarySource ? root.primarySource.loading : false
     readonly property var activeView: root.views.length ? root.views[root.views.length - 1] : null
     readonly property bool calcActive: !root.activeView && root.text.startsWith("=")
-    readonly property bool fallbackEligible: !root.activeView && !root.calcActive && root.term.length >= 3 && root.rootItems.length === 0
+    readonly property bool fallbackEligible: !root.activeView && !root.calcActive && !root.primaryLoading && root.term.length >= 3 && root.rootItems.length === 0
     readonly property bool calcShown: root.calcActive || root.fallbackEligible
     readonly property var commandIndex: Array.from(root.commands).map((command, index) => ({
             command: command,
@@ -81,7 +87,7 @@ Surface {
             return root.activeView.loading;
         if (root.calcShown)
             return root.calc.loading;
-        return root.apps.loading;
+        return root.primaryLoading;
     }
     readonly property bool emptyVisible: {
         if (root.loading || root.hasItems)
@@ -105,7 +111,7 @@ Surface {
     // Apps first then commands on an empty query; commands rank by alias,
     // title, then keyword and share source-order tie-breaking with apps.
     function matchRoot(term) {
-        const apps = root.apps.items;
+        const apps = root.primarySource ? root.primarySource.items : [];
         const commands = root.commandIndex;
         const query = Matcher.normalize(term).trim();
 
@@ -120,13 +126,10 @@ Surface {
         const boundary = Matcher.boundary;
         const matches = [];
         for (let i = 0; i < apps.length; i++) {
-            const score = Matcher.scoreTokens(apps[i].key, tokens, boundary);
-            if (score < 0)
-                continue;
             matches.push({
                 item: apps[i],
                 tier: 2,
-                score: score,
+                score: apps[i].relevance ?? 0,
                 order: i
             });
         }
@@ -189,15 +192,25 @@ Surface {
             root.dismissed();
             return;
         }
-        if (item.entry) {
-            item.entry.execute();
-            root.dismissed();
-            return;
-        }
         if (root.calcShown) {
             root.calc.activate(item);
             root.dismissed();
+            return;
         }
+        const source = root.primarySource;
+        if (!source)
+            return;
+        const next = source.activate(item);
+        if (next)
+            root.pushView(next);
+        else
+            root.dismissed();
+    }
+
+    // Root Sources enter when the palette opens, not on every keystroke.
+    function enter() {
+        for (const source of root.sources)
+            source?.entered();
     }
 
     function pushView(component) {
@@ -288,6 +301,30 @@ Surface {
         when: root.activeView !== null
     }
 
+    Instantiator {
+        model: root.sources
+
+        delegate: Binding {
+            required property var modelData
+
+            target: modelData
+            property: "query"
+            value: root.text
+        }
+    }
+
+    Instantiator {
+        model: root.sources
+
+        delegate: Binding {
+            required property var modelData
+
+            target: modelData
+            property: "currentItem"
+            value: root.currentItem
+        }
+    }
+
     PaletteInput {
         id: inputRow
 
@@ -375,11 +412,7 @@ Surface {
 
         EmptyState {
             title: "No results"
-            description: {
-                if (root.emptyMessage)
-                    return root.emptyMessage;
-                return "No matches for “" + root.term + "”";
-            }
+            description: root.emptyMessage
             anchors.fill: parent
             visible: root.emptyVisible
         }

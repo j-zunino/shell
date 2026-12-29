@@ -1,19 +1,30 @@
 import QtQuick
 import Quickshell
 
-// Root search application source. Desktop entries are mapped to palette items
+// Root search application Source. Desktop entries are not enumerated or sorted
+// until the palette first enters the Source; entries are mapped to Items
 // carrying the entry used for execution.
-Scope {
+Source {
     id: root
 
-    property var desktopEntries: DesktopEntries.applications.values
     property bool built: false
-    property var items: []
-    readonly property bool loading: settle.running
+    property bool requested: false
+    // Unfiltered app Items, sorted by name and rebuilt when entries change.
+    property var sourceItems: []
+    items: root.built ? Matcher.rank(root.sourceItems, root.query) : []
+    loading: !root.built || settle.running
+
+    onEntered: root.ensureBuilt()
+
+    function ensureBuilt() {
+        if (root.requested)
+            return;
+        root.requested = true;
+        settle.restart();
+    }
 
     function rebuild() {
-        root.built = true;
-        root.items = Array.from(root.desktopEntries)
+        root.sourceItems = Array.from(DesktopEntries.applications.values)
             .filter(entry => !entry.noDisplay)
             .sort((a, b) => a.name.localeCompare(b.name))
             .map(entry => ({
@@ -23,14 +34,22 @@ Scope {
                 key: Matcher.normalize(entry.name),
                 entry: entry
             }));
+        root.built = true;
     }
 
-    onDesktopEntriesChanged: {
-        if (root.built)
-            settle.restart();
+    function activate(item) {
+        item?.entry?.execute();
+        return null;
     }
 
-    Component.onCompleted: root.rebuild()
+    Connections {
+        target: root.requested ? DesktopEntries.applications : null
+
+        function onValuesChanged() {
+            if (root.requested)
+                settle.restart();
+        }
+    }
 
     Timer {
         id: settle

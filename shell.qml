@@ -10,8 +10,12 @@ ShellRoot {
         name: "palette"
         focusTarget: palette.input
         content: [
+            Apps {
+                id: apps
+            },
             Palette {
                 id: palette
+                sources: [apps]
                 commands: [clipboardCommand]
 
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -24,7 +28,10 @@ ShellRoot {
             }
         ]
 
-        onOpened: arg => palette.text = arg
+        onOpened: arg => {
+            palette.text = arg;
+            palette.enter();
+        }
         onHidden: palette.reset()
         onAction: name => palette.handleAction(name)
     }
