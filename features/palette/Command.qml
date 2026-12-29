@@ -1,5 +1,7 @@
 import QtQuick
 
+// Searchable palette entry. Activation runs `run()` and closes the palette, or
+// pushes `view` when one is supplied.
 QtObject {
     id: root
 
