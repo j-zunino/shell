@@ -10,10 +10,9 @@ Source {
     property var commands: []
 
     // Relevance bands preserve the established command ranking: exact alias >
-    // alias prefix > title/app Matcher Relevance (>= 0) > keyword Relevance,
-    // mapped below zero while keeping its relative order.
+    // title/app Matcher Relevance (>= 0) > keyword Relevance, mapped below
+    // zero while keeping its relative order.
     readonly property real exactAliasRelevance: Number.POSITIVE_INFINITY
-    readonly property real prefixAliasRelevance: Number.MAX_VALUE
 
     readonly property var candidates: Array.from(root.commands ?? []).map((command, index) => ({
             titleKey: Matcher.normalize(command.title ?? ""),
@@ -36,12 +35,8 @@ Source {
     }
 
     function relevance(candidate, query, tokens, boundary) {
-        if (candidate.aliasKey) {
-            if (candidate.aliasKey === query)
-                return root.exactAliasRelevance;
-            if (candidate.aliasKey.startsWith(query))
-                return root.prefixAliasRelevance;
-        }
+        if (candidate.aliasKey && candidate.aliasKey === query)
+            return root.exactAliasRelevance;
         const titleRelevance = Matcher.tokensRelevance(candidate.titleKey, tokens, boundary);
         if (titleRelevance >= 0)
             return titleRelevance;
