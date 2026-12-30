@@ -1,25 +1,28 @@
 import QtQuick
 import Quickshell
 
-// Root search application Source. Desktop entries are not enumerated or sorted
-// until the palette first enters the Source; entries are mapped to Items
-// carrying the entry used for execution.
+// Primary Source for desktop applications in the Command palette. Desktop
+// entries are not enumerated or sorted until the palette first enters this
+// Source; entries are mapped to Items carrying the entry used for execution.
 Source {
     id: root
 
+    // True once the palette has entered this Source: desktop entries are then
+    // watched and rebuilds are debounced.
+    property bool started: false
+    // True once sourceItems holds a built snapshot.
     property bool built: false
-    property bool requested: false
     // Unfiltered app Items, sorted by name and rebuilt when entries change.
     property var sourceItems: []
     items: root.built ? Matcher.rank(root.sourceItems, root.query) : []
     loading: !root.built || settle.running
 
-    onEntered: root.ensureBuilt()
+    onEntered: root.start()
 
-    function ensureBuilt() {
-        if (root.requested)
+    function start() {
+        if (root.started)
             return;
-        root.requested = true;
+        root.started = true;
         settle.restart();
     }
 
@@ -43,11 +46,10 @@ Source {
     }
 
     Connections {
-        target: root.requested ? DesktopEntries.applications : null
+        target: root.started ? DesktopEntries.applications : null
 
         function onValuesChanged() {
-            if (root.requested)
-                settle.restart();
+            settle.restart();
         }
     }
 

@@ -12,16 +12,32 @@ import qs.services
 Source {
     id: root
 
+    placeholder: "Calculate…"
+    icon: Icons.calc
+    statusMessage: {
+        if (!root.consulted || root.sourceRole !== SourceRole.exclusive)
+            return "";
+        if (!root.expression)
+            return "Type an expression, e.g. 1/3 + 2/5";
+        if (Calculator.failed)
+            return "Can't evaluate “" + root.expression + "”";
+        return "";
+    }
+
     readonly property string term: root.query.trim()
     readonly property bool explicitQuery: root.query.startsWith("=")
+    // Query interpretation runs only while the palette consults this Source:
+    // a bare query evaluates only when the palette falls through to fallback.
     readonly property string expression: {
+        if (!root.consulted)
+            return "";
         if (root.explicitQuery)
             return root.query.slice(1).trim();
         if (root.term.length >= 3)
             return root.term;
         return "";
     }
-    readonly property bool allowIdentity: root.explicitQuery
+    readonly property bool allowIdentity: root.consulted && root.explicitQuery
     readonly property bool identityResult: {
         if (!Calculator.result)
             return false;
@@ -41,26 +57,17 @@ Source {
             delegate: resultItem
         }) : null
 
+    // Claim exclusive `=` or fallback for bare queries; the palette decides
+    // whether fallback is consulted and gates evaluation through `consulted`.
     sourceRole: {
         if (root.explicitQuery)
-            return "exclusive";
+            return SourceRole.exclusive;
         if (root.term.length >= 3)
-            return "fallback";
-        return "none";
+            return SourceRole.fallback;
+        return SourceRole.none;
     }
-    items: root.sourceRole !== "none" && root.item ? [root.item] : []
+    items: root.consulted && root.sourceRole !== SourceRole.none && root.item ? [root.item] : []
     loading: Calculator.busy
-    placeholder: "Calculate…"
-    icon: Icons.calc
-    statusMessage: {
-        if (root.sourceRole !== "exclusive")
-            return "";
-        if (!root.expression)
-            return "Type an expression, e.g. 1/3 + 2/5";
-        if (Calculator.failed)
-            return "Can't evaluate “" + root.expression + "”";
-        return "";
-    }
 
     onExpressionChanged: root.sync()
 
