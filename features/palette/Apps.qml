@@ -27,11 +27,10 @@ Source {
         root.sourceItems = Array.from(DesktopEntries.applications.values)
             .filter(entry => !entry.noDisplay)
             .sort((a, b) => a.name.localeCompare(b.name))
-            .map(entry => ({
+            .map(entry => ItemFactory.create({
                 id: "app:" + entry.id,
                 icon: entry.icon,
                 title: entry.name,
-                key: Matcher.normalize(entry.name),
                 entry: entry
             }));
         root.built = true;

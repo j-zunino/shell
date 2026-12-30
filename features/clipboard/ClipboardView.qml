@@ -9,11 +9,10 @@ Source {
     id: root
 
     property int limit: 50
-    readonly property var sourceItems: history.entries.map(entry => ({
+    readonly property var sourceItems: history.entries.map(entry => ItemFactory.create({
             id: entry.id,
             title: entry.title,
             kind: entry.kind,
-            key: Matcher.normalize(entry.title),
             glyph: Icons[entry.kind] ?? []
         }))
 

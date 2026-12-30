@@ -59,10 +59,9 @@ Source {
             return true;
         return Calculator.plainNumber(formatted) && Calculator.plainNumber(Calculator.result) && Number(formatted) === Number(Calculator.result);
     }
-    readonly property var item: Calculator.result && (root.allowIdentity || !root.identityResult) ? ({
+    readonly property var item: Calculator.result && (root.allowIdentity || !root.identityResult) ? ItemFactory.create({
             id: "calc",
             title: Calculator.result,
-            key: Matcher.normalize(Calculator.result),
             relevance: 0,
             expression: Calculator.formatted || Calculator.expression,
             value: root.clipboardValue(Calculator.result),

@@ -32,9 +32,9 @@ Scope {
     property bool consulted: false
 
     property bool loading: false
-    // Items: { id, title, key, relevance, icon?, glyph?, delegate?, ... }.
-    // `key` must be Matcher.normalize'd; `relevance` is the numeric ranking
-    // produced by the matcher helper; `delegate` is an optional Component
+    // Items: { id, title, key, relevance, icon?, glyph?, delegate?, ... } built
+    // via ItemFactory.create; `key` is the normalized title and `relevance` is
+    // the numeric ranking from the matcher. `delegate` is an optional Component
     // following PaletteDelegate's interface. Extra fields stay source-specific.
     property var items: []
 
