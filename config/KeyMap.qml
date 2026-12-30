@@ -4,20 +4,35 @@ import QtQuick
 import Quickshell
 
 Singleton {
+    id: root
+
+    readonly property var actions: ({
+            accept: "accept",
+            copy: "copy",
+            next: "next",
+            prev: "prev",
+            popView: "popView",
+            dismiss: "dismiss",
+            close: "close"
+        })
     readonly property var binds: ({
             common: {
-                "Escape": "close"
+                "Escape": root.actions.close
             },
             palette: {
-                "Escape": "back",
-                "Backspace": "pop",
-                "Enter": "accept",
-                "Tab": "accept",
-                "Down": "next",
-                "Up": "prev",
-                "Ctrl+C": "copy",
-                "Ctrl+J": "next",
-                "Ctrl+K": "prev"
+                "Escape": root.actions.dismiss,
+                "Enter": root.actions.accept,
+                "Tab": root.actions.accept,
+                "Down": root.actions.next,
+                "Up": root.actions.prev,
+                "Ctrl+C": root.actions.copy,
+                "Ctrl+J": root.actions.next,
+                "Ctrl+K": root.actions.prev
+            }
+        })
+    readonly property var emptyBinds: ({
+            palette: {
+                "Backspace": root.actions.popView
             }
         })
 
@@ -51,7 +66,8 @@ Singleton {
         return [e.modifiers & Qt.ControlModifier ? "Ctrl" : "", e.modifiers & Qt.AltModifier ? "Alt" : "", e.modifiers & Qt.ShiftModifier ? "Shift" : "", key].filter(Boolean).join("+");
     }
 
-    function lookup(scope, e) {
-        return binds[scope]?.[describe(e)];
+    function lookup(scope, e, empty = false) {
+        const key = describe(e);
+        return root.binds[scope]?.[key] ?? (empty ? root.emptyBinds[scope]?.[key] : undefined);
     }
 }

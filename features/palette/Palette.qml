@@ -207,33 +207,33 @@ Surface {
     }
 
     function handleAction(name) {
-        if (name === "accept") {
+        if (name === KeyMap.actions.accept) {
             root.accept(root.currentItem);
             return;
         }
-        if (name === "copy") {
+        if (name === KeyMap.actions.copy) {
             if (root.input.selectedText)
                 root.input.copy();
             else
                 previewLoader.item?.copySelection?.();
             return;
         }
-        if (name === "next") {
+        if (name === KeyMap.actions.next) {
             listArea.next();
             return;
         }
-        if (name === "prev") {
+        if (name === KeyMap.actions.prev) {
             listArea.previous();
             return;
         }
-        if (name === "back") {
+        if (name === KeyMap.actions.dismiss) {
             if (root.activeView)
                 root.popView();
             else
                 root.dismissed();
             return;
         }
-        if (name === "pop")
+        if (name === KeyMap.actions.popView)
             root.popView();
     }
 

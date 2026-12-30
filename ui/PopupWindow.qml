@@ -86,7 +86,7 @@ PanelWindow {
                 return;
 
             e.accepted = true;
-            if (a === "close")
+            if (a === KeyMap.actions.close)
                 root.hide();
             else
                 root.action(a);

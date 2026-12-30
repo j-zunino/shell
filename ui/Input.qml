@@ -38,11 +38,7 @@ TextInput {
     }
 
     Keys.onPressed: e => {
-        // Backspace edits the text while there is text; the key bind only
-        // applies when the field is empty.
-        if (e.key === Qt.Key_Backspace && root.text !== "")
-            return;
-        const a = KeyMap.lookup(root.keyScope, e);
+        const a = KeyMap.lookup(root.keyScope, e, root.text === "");
         if (a) {
             e.accepted = true;
             root.action(a);
