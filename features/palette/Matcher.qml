@@ -177,6 +177,13 @@ Singleton {
         return Object.assign({}, item, { relevance: relevance });
     }
 
+    // Compares entries by descending Relevance; returns 0 when equal.
+    function compareRelevance(a, b) {
+        if (a.relevance !== b.relevance)
+            return a.relevance > b.relevance ? -1 : 1;
+        return 0;
+    }
+
     // Filters `items` by `term` and returns up to `limit` Item copies ranked by
     // Relevance, each carrying its numeric `relevance`. Ties keep source order.
     function rank(items, term, limit) {
@@ -212,11 +219,7 @@ Singleton {
                 order: i
             });
         }
-        matches.sort((a, b) => {
-            if (a.relevance !== b.relevance)
-                return a.relevance > b.relevance ? -1 : 1;
-            return a.order - b.order;
-        });
+        matches.sort((a, b) => root.compareRelevance(a, b) || a.order - b.order);
         for (let k = 0; k < matches.length; k++)
             ranked.push(root.copyWithRelevance(copy(matches[k].candidate), matches[k].relevance));
         return ranked;

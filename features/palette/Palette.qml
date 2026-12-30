@@ -20,54 +20,68 @@ Surface {
 
     readonly property var activeView: root.views.length ? root.views[root.views.length - 1] : null
     readonly property var declaredSources: Array.from(root.sources ?? [])
-    readonly property var exclusiveSources: root.declaredSources.filter(source => root.roleOf(source) === SourceRole.exclusive)
-    readonly property var exclusiveSource: root.exclusiveSources.length ? root.exclusiveSources[0] : null
-    readonly property var primarySources: root.declaredSources.filter(source => root.roleOf(source) === SourceRole.primary)
-    readonly property var primarySource: root.primarySources.length ? root.primarySources[0] : null
-    readonly property var fallbackSources: root.declaredSources.filter(source => root.roleOf(source) === SourceRole.fallback)
-    readonly property bool rootVisible: !root.activeView && !root.exclusiveSource
-    readonly property var metadataSource: {
-        if (root.activeView)
-            return root.activeView;
-        if (root.exclusiveSource)
-            return root.exclusiveSource;
-        return root.primarySource;
+    readonly property var sourcesByRole: {
+        const groups = {};
+        groups[SourceRole.exclusive] = [];
+        groups[SourceRole.primary] = [];
+        groups[SourceRole.fallback] = [];
+        for (const source of root.declaredSources) {
+            const role = root.roleOf(source);
+            const group = groups[role];
+            if (group)
+                group.push(source);
+        }
+        return groups;
     }
+    readonly property var exclusiveSource: root.sourcesByRole[SourceRole.exclusive][0] ?? null
+    readonly property var primarySources: root.sourcesByRole[SourceRole.primary]
+    readonly property var primarySource: root.primarySources[0] ?? null
+    readonly property var fallbackSources: root.sourcesByRole[SourceRole.fallback]
+    // Resolves the winning Source state once: active View, exclusive Source,
+    // primary merge, or fallback merge.
+    readonly property var precedence: {
+        if (root.activeView) {
+            const view = root.activeView;
+            return {
+                source: view,
+                items: () => view.items,
+                loading: () => view.loading ?? false,
+                consults: source => source === view
+            };
+        }
+        if (root.exclusiveSource) {
+            const exclusive = root.exclusiveSource;
+            return {
+                source: exclusive,
+                items: () => root.ownedItems(exclusive),
+                loading: () => exclusive.loading ?? false,
+                consults: source => source === exclusive
+            };
+        }
+        const primaryLoading = root.primarySources.some(source => source?.loading ?? false);
+        const primaryItems = root.mergeSources(root.primarySources);
+        if (primaryLoading || primaryItems.length > 0) {
+            return {
+                source: root.primarySource,
+                items: () => primaryItems,
+                loading: () => primaryLoading,
+                consults: source => root.roleOf(source) === SourceRole.primary
+            };
+        }
+        return {
+            source: root.primarySource,
+            items: () => root.mergeSources(root.fallbackSources),
+            loading: () => root.fallbackSources.some(source => source?.loading ?? false),
+            consults: source => root.roleOf(source) === SourceRole.primary || root.roleOf(source) === SourceRole.fallback
+        };
+    }
+    readonly property var metadataSource: root.precedence.source
     readonly property string placeholder: root.metadataSource ? root.metadataSource.placeholder : ""
     readonly property string emptyMessage: root.metadataSource ? root.metadataSource.emptyMessage : ""
     readonly property var inputIcon: root.metadataSource ? root.metadataSource.icon : Icons.search
-    readonly property bool primaryLoading: root.primarySources.some(source => source?.loading ?? false)
-    readonly property var primaryItems: root.rootVisible ? root.mergeSources(root.primarySources) : []
-    // Winning precedence for the current query: "view" or a Source role.
-    readonly property string stage: {
-        if (root.activeView)
-            return "view";
-        if (root.exclusiveSource)
-            return SourceRole.exclusive;
-        if (root.primaryLoading || root.primaryItems.length > 0)
-            return SourceRole.primary;
-        return SourceRole.fallback;
-    }
-    readonly property var fallbackItems: root.stage === SourceRole.fallback ? root.mergeSources(root.fallbackSources) : []
-    readonly property var items: {
-        if (root.stage === "view")
-            return root.activeView.items;
-        if (root.stage === SourceRole.exclusive)
-            return root.ownedItems(root.exclusiveSource);
-        if (root.stage === SourceRole.primary)
-            return root.primaryItems;
-        return root.fallbackItems;
-    }
+    readonly property var items: root.precedence.items()
     readonly property bool hasItems: root.items.length > 0
-    readonly property bool loading: {
-        if (root.stage === "view")
-            return root.activeView.loading;
-        if (root.stage === SourceRole.exclusive)
-            return root.exclusiveSource.loading ?? false;
-        if (root.stage === SourceRole.primary)
-            return root.primaryLoading;
-        return root.fallbackSources.some(source => source?.loading ?? false);
-    }
+    readonly property bool loading: root.precedence.loading()
     readonly property bool emptyVisible: !root.loading && !root.hasItems && root.emptyMessage !== ""
     readonly property bool showSidepanel: !!root.metadataSource?.sidepanel && root.hasItems
     readonly property int sidepanelWidth: {
@@ -103,11 +117,7 @@ Surface {
                 });
             }
         }
-        merged.sort((a, b) => {
-            if (a.relevance !== b.relevance)
-                return a.relevance > b.relevance ? -1 : 1;
-            return a.sourceOrder - b.sourceOrder || a.order - b.order;
-        });
+        merged.sort((a, b) => Matcher.compareRelevance(a, b) || a.sourceOrder - b.sourceOrder || a.order - b.order);
         return merged.map(matched => root.ownItem(matched.item, matched.source));
     }
 
@@ -135,30 +145,14 @@ Surface {
         return source?.sourceRoleFor(root.text) ?? SourceRole.none;
     }
 
-    // True while the palette consults `source` for the current query. Root
-    // primary/exclusive Sources see the query at the palette root; a View sees
-    // it when active; fallback Sources only when primary Sources yield no Items.
+    // Root primary Sources are always consulted so their Items can resolve
+    // precedence; other Sources consult the resolved precedence.
     function sourceConsulted(source) {
         if (!root.active)
             return false;
-        if (root.activeView)
-            return source === root.activeView;
-        const role = root.roleOf(source);
-        if (role === SourceRole.primary)
+        if (!root.activeView && root.roleOf(source) === SourceRole.primary)
             return true;
-        if (role === SourceRole.exclusive)
-            return source === root.exclusiveSource;
-        if (role === SourceRole.fallback)
-            return root.stage === SourceRole.fallback;
-        return false;
-    }
-
-    function forwardedQuery(source) {
-        return root.sourceConsulted(source) ? root.text : "";
-    }
-
-    function forwardedItem(source) {
-        return root.sourceConsulted(source) ? root.currentItem : null;
+        return root.precedence.consults(source);
     }
 
     function accept(item) {
@@ -256,16 +250,22 @@ Surface {
 
             required property var modelData
 
+            readonly property bool consulted: root.sourceConsulted(forwarding.modelData)
+
+            function forwarded(value, empty) {
+                return forwarding.consulted ? value : empty;
+            }
+
             Binding {
                 target: forwarding.modelData
                 property: "query"
-                value: root.forwardedQuery(forwarding.modelData)
+                value: forwarding.forwarded(root.text, "")
             }
 
             Binding {
                 target: forwarding.modelData
                 property: "currentItem"
-                value: root.forwardedItem(forwarding.modelData)
+                value: forwarding.forwarded(root.currentItem, null)
             }
         }
     }
