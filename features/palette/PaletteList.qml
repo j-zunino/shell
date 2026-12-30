@@ -12,7 +12,7 @@ Item {
     readonly property var currentItem: root.items[list.currentIndex] ?? null
     readonly property var emptyGlyph: []
 
-    signal accepted(var item)
+    signal accepted(int index)
 
     function resetPosition() {
         list.currentIndex = 0;
@@ -108,7 +108,7 @@ Item {
                 }
 
                 function onActivated() {
-                    root.accepted(delegate.modelData);
+                    root.accepted(delegate.index);
                 }
             }
         }

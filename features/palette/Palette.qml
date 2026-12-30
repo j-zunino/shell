@@ -349,7 +349,7 @@ Surface {
                 height: contentArea.height
                 visible: !root.emptyVisible && root.listWidth > 0
 
-                onAccepted: item => root.accept(item)
+                onAccepted: index => root.accept(root.items[index])
             }
 
             Item {
