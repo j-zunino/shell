@@ -26,10 +26,6 @@ Scope {
     // it consults this Source.
     property string query: ""
     property var currentItem: null
-    // True while the palette consults this Source for the current query: root
-    // Sources at the palette root, the active View, and fallback Sources only
-    // when primary Sources yield no Items.
-    property bool consulted: false
 
     property bool loading: false
     // Items: { id, title, key, relevance, icon?, glyph?, delegate?, ... } built
@@ -38,7 +34,8 @@ Scope {
     // following PaletteDelegate's interface. Extra fields stay source-specific.
     property var items: []
 
-    // Dynamic Source role claimed for the current query.
+    // Source role claimed for the current query; Sources whose role varies by
+    // query override sourceRoleFor.
     property string sourceRole: SourceRole.primary
 
     // Generic no-match message computed from the raw query.
@@ -52,6 +49,11 @@ Scope {
     // Fires when the Source becomes active (palette open, view push, dynamic
     // role activation), not on every query keystroke.
     signal entered
+
+    // Returns the Source role claimed for `query`.
+    function sourceRoleFor(query) {
+        return root.sourceRole;
+    }
 
     // Activate an Item. Returns null when done (the palette closes), or a
     // Component creating the View Source to push.

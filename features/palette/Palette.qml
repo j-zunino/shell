@@ -20,11 +20,11 @@ Surface {
 
     readonly property var activeView: root.views.length ? root.views[root.views.length - 1] : null
     readonly property var declaredSources: Array.from(root.sources ?? [])
-    readonly property var exclusiveSources: root.declaredSources.filter(source => source?.sourceRole === SourceRole.exclusive)
+    readonly property var exclusiveSources: root.declaredSources.filter(source => root.roleOf(source) === SourceRole.exclusive)
     readonly property var exclusiveSource: root.exclusiveSources.length ? root.exclusiveSources[0] : null
-    readonly property var primarySources: root.declaredSources.filter(source => source?.sourceRole === SourceRole.primary)
+    readonly property var primarySources: root.declaredSources.filter(source => root.roleOf(source) === SourceRole.primary)
     readonly property var primarySource: root.primarySources.length ? root.primarySources[0] : null
-    readonly property var fallbackSources: root.declaredSources.filter(source => source?.sourceRole === SourceRole.fallback)
+    readonly property var fallbackSources: root.declaredSources.filter(source => root.roleOf(source) === SourceRole.fallback)
     readonly property bool rootVisible: !root.activeView && !root.exclusiveSource
     readonly property var metadataSource: {
         if (root.activeView)
@@ -131,27 +131,34 @@ Surface {
         return copy;
     }
 
+    function roleOf(source) {
+        return source?.sourceRoleFor(root.text) ?? SourceRole.none;
+    }
+
     // True while the palette consults `source` for the current query. Root
-    // Sources see the query only at the palette root; a View sees it when
-    // active; fallback Sources only when primary Sources yield no Items.
+    // primary/exclusive Sources see the query at the palette root; a View sees
+    // it when active; fallback Sources only when primary Sources yield no Items.
     function sourceConsulted(source) {
         if (!root.active)
             return false;
-        if (root.stage === "view")
+        if (root.activeView)
             return source === root.activeView;
-        if (root.stage === SourceRole.exclusive)
+        const role = root.roleOf(source);
+        if (role === SourceRole.primary)
+            return true;
+        if (role === SourceRole.exclusive)
             return source === root.exclusiveSource;
-        if (root.stage === SourceRole.primary)
-            return source?.sourceRole === SourceRole.primary;
-        return source?.sourceRole === SourceRole.primary || source?.sourceRole === SourceRole.fallback;
+        if (role === SourceRole.fallback)
+            return root.stage === SourceRole.fallback;
+        return false;
     }
 
     function forwardedQuery(source) {
-        return root.activeView && source !== root.activeView ? "" : root.text;
+        return root.sourceConsulted(source) ? root.text : "";
     }
 
     function forwardedItem(source) {
-        return root.activeView && source !== root.activeView ? null : root.currentItem;
+        return root.sourceConsulted(source) ? root.currentItem : null;
     }
 
     function accept(item) {
@@ -260,12 +267,6 @@ Surface {
                 property: "currentItem"
                 value: root.forwardedItem(forwarding.modelData)
             }
-
-            Binding {
-                target: forwarding.modelData
-                property: "consulted"
-                value: root.sourceConsulted(forwarding.modelData)
-            }
         }
     }
 
@@ -290,7 +291,7 @@ Surface {
                 if (!lifecycle.ready)
                     return;
                 const next = modelData?.sourceRole ?? SourceRole.none;
-                if (root.active && lifecycle.previousRole === SourceRole.none && next !== SourceRole.none)
+                if (root.active && lifecycle.previousRole === SourceRole.none && next !== SourceRole.none && next !== SourceRole.fallback)
                     modelData.entered();
                 lifecycle.previousRole = next;
             }

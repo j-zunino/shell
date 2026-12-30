@@ -15,7 +15,7 @@ Source {
     placeholder: "Calculate…"
     icon: Icons.calc
     statusMessage: {
-        if (!root.consulted || root.sourceRole !== SourceRole.exclusive)
+        if (root.sourceRole !== SourceRole.exclusive)
             return "";
         if (!root.expression)
             return "Type an expression, e.g. 1/3 + 2/5";
@@ -24,32 +24,21 @@ Source {
         return "";
     }
 
-    // Claim exclusive `=` or fallback for bare queries; the palette decides
-    // whether fallback is consulted and gates evaluation through `consulted`.
-    sourceRole: {
-        if (root.explicitQuery)
-            return SourceRole.exclusive;
-        if (root.term.length >= 3)
-            return SourceRole.fallback;
-        return SourceRole.none;
-    }
-    items: root.consulted && root.sourceRole !== SourceRole.none && root.item ? [root.item] : []
+    // Claim exclusive `=` or fallback for eligible bare queries.
+    sourceRole: root.sourceRoleFor(root.query)
+    items: root.sourceRole !== SourceRole.none && root.item ? [root.item] : []
     loading: Calculator.busy
 
     readonly property string term: root.query.trim()
     readonly property bool explicitQuery: root.query.startsWith("=")
-    // Query interpretation runs only while the palette consults this Source:
-    // a bare query evaluates only when the palette falls through to fallback.
     readonly property string expression: {
-        if (!root.consulted)
-            return "";
         if (root.explicitQuery)
             return root.query.slice(1).trim();
         if (root.term.length >= 3)
             return root.term;
         return "";
     }
-    readonly property bool allowIdentity: root.consulted && root.explicitQuery
+    readonly property bool allowIdentity: root.explicitQuery
     readonly property bool identityResult: {
         if (!Calculator.result)
             return false;
@@ -69,6 +58,14 @@ Source {
         }) : null
 
     onExpressionChanged: root.sync()
+
+    function sourceRoleFor(query) {
+        if (String(query ?? "").startsWith("="))
+            return SourceRole.exclusive;
+        if (String(query ?? "").trim().length >= 3)
+            return SourceRole.fallback;
+        return SourceRole.none;
+    }
 
     // Copy one exact value from "a = b" or "a ≈ b", keeping equation solutions like "x = 2" whole.
     function clipboardValue(text) {
