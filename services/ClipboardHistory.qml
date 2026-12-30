@@ -33,6 +33,15 @@ Scope {
         return "";
     }
     readonly property bool loading: watcher.running || list.running
+    readonly property string statusMessage: {
+        if (!root.refreshed || root.loading)
+            return "";
+        if (!root.watching)
+            return "wl-paste --watch is not running";
+        if (root.failed)
+            return "cliphist failed to list history";
+        return root.entries.length ? "" : "Clipboard history is empty";
+    }
 
     // Read item fields through functions because sibling bindings may not have
     // updated yet while onItemChanged runs.

@@ -31,15 +31,7 @@ Source {
         return null;
     }
     loading: history.loading
-    statusMessage: {
-        if (!history.refreshed || history.loading)
-            return "";
-        if (!history.watching)
-            return "wl-paste --watch is not running";
-        if (history.failed)
-            return "cliphist failed to list history";
-        return history.entries.length ? "" : "Clipboard history is empty";
-    }
+    statusMessage: history.statusMessage
 
     onEntered: history.refresh()
 
