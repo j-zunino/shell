@@ -2,7 +2,6 @@ pragma Singleton
 
 import Quickshell
 
-// Builds Items from source fields with a normalized title `key`.
 Singleton {
     id: root
 

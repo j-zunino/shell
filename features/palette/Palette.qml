@@ -26,43 +26,21 @@ Surface {
     readonly property var precedence: {
         if (root.activeView) {
             const view = root.activeView;
-            return root.precedenceEntry(
-                view,
-                () => view.items,
-                () => view.loading ?? false,
-                source => source === view
-            );
+            return root.precedenceEntry(view, () => view.items, () => view.loading ?? false, source => source === view);
         }
         const exclusive = root.sourcesWithRole(SourceRole.exclusive)[0] ?? null;
         if (exclusive) {
-            return root.precedenceEntry(
-                exclusive,
-                () => root.ownedItems(exclusive),
-                () => exclusive.loading ?? false,
-                source => source === exclusive
-            );
+            return root.precedenceEntry(exclusive, () => root.ownedItems(exclusive), () => exclusive.loading ?? false, source => source === exclusive);
         }
         const primarySources = root.sourcesWithRole(SourceRole.primary);
         const primarySource = primarySources[0] ?? null;
-        const primaryLoading = primarySources.some(source =>
-            source?.loading ?? false);
+        const primaryLoading = primarySources.some(source => source?.loading ?? false);
         const primaryItems = root.mergeSources(primarySources);
         if (primaryLoading || primaryItems.length > 0) {
-            return root.precedenceEntry(
-                primarySource,
-                () => primaryItems,
-                () => primaryLoading,
-                source => primarySources.includes(source)
-            );
+            return root.precedenceEntry(primarySource, () => primaryItems, () => primaryLoading, source => primarySources.includes(source));
         }
         const fallbackSources = root.sourcesWithRole(SourceRole.fallback);
-        return root.precedenceEntry(
-            primarySource,
-            () => root.mergeSources(fallbackSources),
-            () => fallbackSources.some(source => source?.loading ?? false),
-            source => primarySources.includes(source) ||
-                fallbackSources.includes(source)
-        );
+        return root.precedenceEntry(primarySource, () => root.mergeSources(fallbackSources), () => fallbackSources.some(source => source?.loading ?? false), source => primarySources.includes(source) || fallbackSources.includes(source));
     }
     readonly property var metadataSource: root.precedence.source
     readonly property string placeholder: root.metadataSource ? root.metadataSource.placeholder : ""
@@ -89,10 +67,6 @@ Surface {
 
     signal dismissed
 
-    // Merge Sources by Relevance, then declaration order. Ties keep the
-    // declared Source order and each Source's own Item order, so an empty query
-    // lists apps before commands. Item copies carry their owning Source so
-    // activation needs no Source scan.
     function mergeSources(sources) {
         const merged = [];
         for (let i = 0; i < sources.length; i++) {
@@ -109,12 +83,9 @@ Surface {
             }
         }
         merged.sort((a, b) => {
-            return Matcher.compareRelevance(a, b)
-                || a.sourceOrder - b.sourceOrder
-                || a.order - b.order;
+            return Matcher.compareRelevance(a, b) || a.sourceOrder - b.sourceOrder || a.order - b.order;
         });
-        return merged.map(matched =>
-            root.ownItem(matched.item, matched.source));
+        return merged.map(matched => root.ownItem(matched.item, matched.source));
     }
 
     // Exclusive Source Items keep their order while carrying their owning Source.
@@ -142,8 +113,7 @@ Surface {
     }
 
     function sourcesWithRole(role) {
-        return root.declaredSources.filter(source =>
-            root.roleOf(source) === role);
+        return root.declaredSources.filter(source => root.roleOf(source) === role);
     }
 
     function precedenceEntry(source, items, loading, consults) {
@@ -303,8 +273,7 @@ Surface {
                 if (!lifecycle.ready)
                     return;
                 const next = modelData?.sourceRole ?? SourceRole.none;
-                if (root.active && lifecycle.previousRole === SourceRole.none &&
-                    next !== SourceRole.none && next !== SourceRole.fallback)
+                if (root.active && lifecycle.previousRole === SourceRole.none && next !== SourceRole.none && next !== SourceRole.fallback)
                     modelData.entered();
                 lifecycle.previousRole = next;
             }

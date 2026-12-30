@@ -8,8 +8,6 @@ Singleton {
     // Matches normalized keys against queries. The boundary table and
     // tokenization stay internal; callers pass keys and queries only.
     readonly property var engine: (function() {
-        // ASCII characters treated as word boundaries:
-        // whitespace and - _ . / \ :
         const boundary = [];
         for (let i = 0; i < 128; i++)
             boundary.push(0);
@@ -182,7 +180,6 @@ Singleton {
         return Object.assign({}, item, { relevance: relevance });
     }
 
-    // Compares matches by descending Relevance; returns 0 when equal.
     function compareRelevance(a, b) {
         if (a.relevance !== b.relevance)
             return a.relevance > b.relevance ? -1 : 1;

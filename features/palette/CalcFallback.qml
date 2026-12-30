@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import Quickshell
 import qs.config
 import qs.services
 
@@ -44,8 +43,7 @@ Source {
         return Calculator.plainNumber(formatted) && Calculator.plainNumber(Calculator.result) && Number(formatted) === Number(Calculator.result);
     }
     readonly property var item: {
-        if (!Calculator.result ||
-            (!root.allowIdentity && root.identityResult))
+        if (!Calculator.result || (!root.allowIdentity && root.identityResult))
             return null;
         return ItemFactory.create({
             id: "calc",
@@ -57,7 +55,6 @@ Source {
         });
     }
 
-    // Take exclusive `=` or fallback for eligible bare queries.
     sourceRole: root.sourceRoleFor(root.query)
     items: root.sourceRole !== SourceRole.none && root.item ? [root.item] : []
     loading: Calculator.busy

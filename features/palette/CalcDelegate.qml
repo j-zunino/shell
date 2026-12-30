@@ -12,8 +12,7 @@ PaletteDelegate {
     property int verticalPadding: Theme.spacing4Xl
 
     implicitHeight: {
-        const contentHeight = Math.max(
-            valueText.implicitHeight, resultText.implicitHeight);
+        const contentHeight = Math.max(valueText.implicitHeight, resultText.implicitHeight);
         return contentHeight + root.verticalPadding * 2;
     }
 
@@ -41,7 +40,6 @@ PaletteDelegate {
 
         MathText {
             id: valueText
-
             text: root.value
         }
 
@@ -53,7 +51,6 @@ PaletteDelegate {
 
             Separator {
                 vertical: true
-
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -67,7 +64,6 @@ PaletteDelegate {
 
                 Glyph {
                     id: glyph
-
                     icon: Icons.arrowRight
                     color: Theme.border
                     anchors.centerIn: parent
@@ -77,7 +73,6 @@ PaletteDelegate {
 
         MathText {
             id: resultText
-
             text: root.result
         }
     }

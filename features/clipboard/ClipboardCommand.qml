@@ -7,7 +7,7 @@ Command {
 
     title: "Clipboard history"
     alias: "clip"
-    keywords: ["paste", "copy"]
+    keywords: ["paste", "copy", "!"]
     icon: Icons.clip
     view: Component {
         ClipboardView {}

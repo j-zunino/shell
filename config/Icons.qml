@@ -2,7 +2,6 @@
 pragma Singleton
 
 import Quickshell
-import qs.config
 
 Singleton {
     readonly property var search: [

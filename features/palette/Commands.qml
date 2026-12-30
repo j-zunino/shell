@@ -1,25 +1,16 @@
 import QtQuick
 
-// Primary Source for declared Commands. Command declarations stay in the
-// shell; this Source turns them into Items, owns alias/title/keyword matching
-// and Relevance ranking, and activates a Command by running it or returning
-// the View Source to push.
 Source {
     id: root
 
     property var commands: []
     items: {
-        return Matcher.rankBy(root.candidates, root.query, root.relevance,
-            candidate => candidate.item);
+        return Matcher.rankBy(root.candidates, root.query, root.relevance, candidate => candidate.item);
     }
 
-    // Command ranking bands: exact alias ranks above finite Relevance; title
-    // Matcher Relevance (>= 0) beats keyword matches, which are mapped below
-    // zero while keeping their relative order.
     readonly property real exactAliasRelevance: Number.POSITIVE_INFINITY
     readonly property var candidates: {
-        return Array.from(root.commands ?? []).map((command, index) =>
-            root.candidate(command, index));
+        return Array.from(root.commands ?? []).map((command, index) => root.candidate(command, index));
     }
 
     function candidate(command, index) {
@@ -65,9 +56,7 @@ Source {
     }
 
     function relevance(candidate, query) {
-        return root.aliasRelevance(candidate, query)
-            ?? root.titleRelevance(candidate, query)
-            ?? root.keywordMatchRelevance(candidate, query);
+        return root.aliasRelevance(candidate, query) ?? root.titleRelevance(candidate, query) ?? root.keywordMatchRelevance(candidate, query);
     }
 
     function activate(item) {
