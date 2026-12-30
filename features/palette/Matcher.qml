@@ -5,19 +5,20 @@ import Quickshell
 Singleton {
     id: root
 
-    // Scores normalized keys against queries. The boundary table and
+    // Matches normalized keys against queries. The boundary table and
     // tokenization stay internal; callers pass keys and queries only.
     readonly property var engine: (function() {
-        // ASCII characters treated as word boundaries: whitespace and - _ . / \ :
+        // ASCII characters treated as word boundaries:
+        // whitespace and - _ . / \ :
         const boundary = [];
         for (let i = 0; i < 128; i++)
             boundary.push(0);
         for (const c of " \t\n\r\f\v-_./\\:")
             boundary[c.charCodeAt(0)] = 1;
 
-        // Returns -1 when `token` (split into characters) is not a subsequence of
-        // `text`, otherwise its Relevance. Native indexOf skips non-matching
-        // characters faster than scanning them in JS.
+        // Returns -1 when `token` (split into characters) is not a
+        // subsequence of `text`, otherwise its Relevance. Native indexOf skips
+        // non-matching characters faster than scanning them in JS.
         function tokenRelevance(token, text) {
             const WEIGHT_MATCH = 1;
             const WEIGHT_CONSECUTIVE = 6;
@@ -56,15 +57,17 @@ Singleton {
             }
 
             const gap = last - first + 1 - length;
-            return relevance - Math.min(MAX_GAP_PENALTY, Math.floor(gap * GAP_PENALTY));
+            const penalty = Math.min(MAX_GAP_PENALTY,
+                Math.floor(gap * GAP_PENALTY));
+            return relevance - penalty;
         }
 
         function tokenize(query) {
             return query.split(/\s+/).map(part => part.split(""));
         }
 
-        // Returns -1 when any token is not a subsequence of `key`, otherwise the
-        // summed token Relevance.
+        // Returns -1 when any token is not a subsequence of `key`,
+        // otherwise the summed token Relevance.
         function tokensRelevance(key, tokens) {
             let total = 0;
             for (let t = 0; t < tokens.length; t++) {
@@ -76,37 +79,38 @@ Singleton {
             return total;
         }
 
-        let cachedTerm = null;
+        let cachedQuery = null;
         let cachedTokens = null;
 
-        function tokensFor(term) {
-            if (term !== cachedTerm) {
-                cachedTerm = term;
-                cachedTokens = tokenize(term);
-            }
+        function tokensFor(query) {
+            if (query === cachedQuery)
+                return cachedTokens;
+            cachedQuery = query;
+            const term = root.normalize(query).trim();
+            cachedTokens = term ? tokenize(term) : null;
             return cachedTokens;
         }
 
         function relevance(key, query) {
-            const term = root.normalize(query).trim();
-            if (!term)
+            const tokens = tokensFor(query);
+            if (!tokens)
                 return 0;
-            return tokensRelevance(key, tokensFor(term));
+            return tokensRelevance(key, tokens);
         }
 
         // Selects `items` by `term` and returns the matched item indices and
-        // Relevance values in ranked order. Every whitespace-separated token must
-        // match as a subsequence; consecutive runs and word starts rank higher,
-        // gaps are penalized, and ties keep source order. Items must carry a
-        // normalized `key`.
+        // Relevance values in ranked order. Every whitespace-separated token
+        // must match as a subsequence; consecutive runs and word starts rank
+        // higher, gaps are penalized, and ties keep source order. Items must
+        // carry a normalized `key`.
         function select(items, term, limit) {
-            const query = root.normalize(term).trim();
             const max = limit ?? items.length;
             const selected = {
                 indices: [],
                 relevances: []
             };
-            if (!query) {
+            const tokens = tokensFor(term);
+            if (!tokens) {
                 const count = Math.min(max, items.length);
                 for (let i = 0; i < count; i++) {
                     selected.indices.push(i);
@@ -114,8 +118,6 @@ Singleton {
                 }
                 return selected;
             }
-
-            const tokens = tokensFor(query);
 
             // Parallel arrays avoid one object allocation per match, which
             // dominates matching cost on large Item sets.
@@ -133,7 +135,10 @@ Singleton {
             const order = [];
             for (let k = 0; k < indices.length; k++)
                 order.push(k);
-            order.sort((a, b) => relevances[b] - relevances[a] || indices[a] - indices[b]);
+            order.sort((a, b) => {
+                return relevances[b] - relevances[a]
+                    || indices[a] - indices[b];
+            });
 
             const count = Math.min(max, order.length);
             for (let k = 0; k < count; k++) {
@@ -177,34 +182,42 @@ Singleton {
         return Object.assign({}, item, { relevance: relevance });
     }
 
-    // Compares entries by descending Relevance; returns 0 when equal.
+    // Compares matches by descending Relevance; returns 0 when equal.
     function compareRelevance(a, b) {
         if (a.relevance !== b.relevance)
             return a.relevance > b.relevance ? -1 : 1;
         return 0;
     }
 
-    // Filters `items` by `term` and returns up to `limit` Item copies ranked by
+    // Ranks `items` by `term` and returns up to `limit` Item copies ranked by
     // Relevance, each carrying its numeric `relevance`. Ties keep source order.
     function rank(items, term, limit) {
         const selected = root.select(items, term, limit);
         const ranked = [];
-        for (let k = 0; k < selected.indices.length; k++)
-            ranked.push(root.copyWithRelevance(items[selected.indices[k]], selected.relevances[k]));
+        for (let k = 0; k < selected.indices.length; k++) {
+            ranked.push(root.copyWithRelevance(
+                items[selected.indices[k]],
+                selected.relevances[k]
+            ));
+        }
         return ranked;
     }
 
     // Ranks `candidates` by `term` through a custom Relevance function.
-    // `relevance(candidate, query)` returns a numeric Relevance or null for no
-    // match; `toItem` maps a candidate to the Item copied into the match. Ties
-    // keep source order.
+    // `relevance(candidate, query)` returns a numeric Relevance or null when
+    // unmatched; `toItem` maps a candidate to the Item copied into the match.
+    // Ties keep source order.
     function rankBy(candidates, term, relevance, toItem) {
         const query = root.normalize(term).trim();
         const ranked = [];
         const copy = candidate => toItem ? toItem(candidate) : candidate;
         if (!query) {
-            for (let i = 0; i < candidates.length; i++)
-                ranked.push(root.copyWithRelevance(copy(candidates[i]), 0));
+            for (let i = 0; i < candidates.length; i++) {
+                ranked.push(root.copyWithRelevance(
+                    copy(candidates[i]),
+                    0
+                ));
+            }
             return ranked;
         }
 
@@ -219,9 +232,15 @@ Singleton {
                 order: i
             });
         }
-        matches.sort((a, b) => root.compareRelevance(a, b) || a.order - b.order);
-        for (let k = 0; k < matches.length; k++)
-            ranked.push(root.copyWithRelevance(copy(matches[k].candidate), matches[k].relevance));
+        matches.sort((a, b) => {
+            return root.compareRelevance(a, b) || a.order - b.order;
+        });
+        for (let k = 0; k < matches.length; k++) {
+            ranked.push(root.copyWithRelevance(
+                copy(matches[k].candidate),
+                matches[k].relevance
+            ));
+        }
         return ranked;
     }
 }

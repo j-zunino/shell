@@ -66,8 +66,9 @@ Singleton {
         return [e.modifiers & Qt.ControlModifier ? "Ctrl" : "", e.modifiers & Qt.AltModifier ? "Alt" : "", e.modifiers & Qt.ShiftModifier ? "Shift" : "", key].filter(Boolean).join("+");
     }
 
-    function lookup(scope, e, empty = false) {
+    function lookup(scope, e, fieldEmpty = false) {
         const key = describe(e);
-        return root.binds[scope]?.[key] ?? (empty ? root.emptyBinds[scope]?.[key] : undefined);
+        const fallback = fieldEmpty ? root.emptyBinds[scope]?.[key] : undefined;
+        return root.binds[scope]?.[key] ?? fallback;
     }
 }

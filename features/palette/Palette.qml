@@ -17,63 +17,52 @@ Surface {
     property bool active: false
     padding: 0
     spacing: 0
+    implicitWidth: PaletteStyle.width
 
     readonly property var activeView: root.views.length ? root.views[root.views.length - 1] : null
     readonly property var declaredSources: Array.from(root.sources ?? [])
-    readonly property var sourcesByRole: {
-        const groups = {};
-        groups[SourceRole.exclusive] = [];
-        groups[SourceRole.primary] = [];
-        groups[SourceRole.fallback] = [];
-        for (const source of root.declaredSources) {
-            const role = root.roleOf(source);
-            const group = groups[role];
-            if (group)
-                group.push(source);
-        }
-        return groups;
-    }
-    readonly property var exclusiveSource: root.sourcesByRole[SourceRole.exclusive][0] ?? null
-    readonly property var primarySources: root.sourcesByRole[SourceRole.primary]
-    readonly property var primarySource: root.primarySources[0] ?? null
-    readonly property var fallbackSources: root.sourcesByRole[SourceRole.fallback]
     // Resolves the winning Source state once: active View, exclusive Source,
     // primary merge, or fallback merge.
     readonly property var precedence: {
         if (root.activeView) {
             const view = root.activeView;
-            return {
-                source: view,
-                items: () => view.items,
-                loading: () => view.loading ?? false,
-                consults: source => source === view
-            };
+            return root.precedenceEntry(
+                view,
+                () => view.items,
+                () => view.loading ?? false,
+                source => source === view
+            );
         }
-        if (root.exclusiveSource) {
-            const exclusive = root.exclusiveSource;
-            return {
-                source: exclusive,
-                items: () => root.ownedItems(exclusive),
-                loading: () => exclusive.loading ?? false,
-                consults: source => source === exclusive
-            };
+        const exclusive = root.sourcesWithRole(SourceRole.exclusive)[0] ?? null;
+        if (exclusive) {
+            return root.precedenceEntry(
+                exclusive,
+                () => root.ownedItems(exclusive),
+                () => exclusive.loading ?? false,
+                source => source === exclusive
+            );
         }
-        const primaryLoading = root.primarySources.some(source => source?.loading ?? false);
-        const primaryItems = root.mergeSources(root.primarySources);
+        const primarySources = root.sourcesWithRole(SourceRole.primary);
+        const primarySource = primarySources[0] ?? null;
+        const primaryLoading = primarySources.some(source =>
+            source?.loading ?? false);
+        const primaryItems = root.mergeSources(primarySources);
         if (primaryLoading || primaryItems.length > 0) {
-            return {
-                source: root.primarySource,
-                items: () => primaryItems,
-                loading: () => primaryLoading,
-                consults: source => root.roleOf(source) === SourceRole.primary
-            };
+            return root.precedenceEntry(
+                primarySource,
+                () => primaryItems,
+                () => primaryLoading,
+                source => primarySources.includes(source)
+            );
         }
-        return {
-            source: root.primarySource,
-            items: () => root.mergeSources(root.fallbackSources),
-            loading: () => root.fallbackSources.some(source => source?.loading ?? false),
-            consults: source => root.roleOf(source) === SourceRole.primary || root.roleOf(source) === SourceRole.fallback
-        };
+        const fallbackSources = root.sourcesWithRole(SourceRole.fallback);
+        return root.precedenceEntry(
+            primarySource,
+            () => root.mergeSources(fallbackSources),
+            () => fallbackSources.some(source => source?.loading ?? false),
+            source => primarySources.includes(source) ||
+                fallbackSources.includes(source)
+        );
     }
     readonly property var metadataSource: root.precedence.source
     readonly property string placeholder: root.metadataSource ? root.metadataSource.placeholder : ""
@@ -92,9 +81,11 @@ Surface {
     }
     readonly property int listWidth: Math.max(0, contentArea.width - root.sidepanelWidth)
     readonly property var currentItem: listArea.currentItem
-    readonly property var forwardingModel: root.activeView ? [root.activeView].concat(root.declaredSources) : root.declaredSources
-
-    implicitWidth: PaletteStyle.width
+    readonly property var forwardingModel: {
+        if (root.activeView)
+            return [root.activeView].concat(root.declaredSources);
+        return root.declaredSources;
+    }
 
     signal dismissed
 
@@ -117,8 +108,13 @@ Surface {
                 });
             }
         }
-        merged.sort((a, b) => Matcher.compareRelevance(a, b) || a.sourceOrder - b.sourceOrder || a.order - b.order);
-        return merged.map(matched => root.ownItem(matched.item, matched.source));
+        merged.sort((a, b) => {
+            return Matcher.compareRelevance(a, b)
+                || a.sourceOrder - b.sourceOrder
+                || a.order - b.order;
+        });
+        return merged.map(matched =>
+            root.ownItem(matched.item, matched.source));
     }
 
     // Exclusive Source Items keep their order while carrying their owning Source.
@@ -145,8 +141,22 @@ Surface {
         return source?.sourceRoleFor(root.text) ?? SourceRole.none;
     }
 
-    // Root primary Sources are always consulted so their Items can resolve
-    // precedence; other Sources consult the resolved precedence.
+    function sourcesWithRole(role) {
+        return root.declaredSources.filter(source =>
+            root.roleOf(source) === role);
+    }
+
+    function precedenceEntry(source, items, loading, consults) {
+        return {
+            source: source,
+            items: items,
+            loading: loading,
+            consults: consults
+        };
+    }
+
+    // Root primary Sources receive forwarded input while no View is active;
+    // other Sources consult the resolved precedence.
     function sourceConsulted(source) {
         if (!root.active)
             return false;
@@ -250,10 +260,12 @@ Surface {
 
             required property var modelData
 
-            readonly property bool consulted: root.sourceConsulted(forwarding.modelData)
+            readonly property bool consulted: {
+                return root.sourceConsulted(forwarding.modelData);
+            }
 
-            function forwarded(value, empty) {
-                return forwarding.consulted ? value : empty;
+            function forwarded(value, fallback) {
+                return forwarding.consulted ? value : fallback;
             }
 
             Binding {
@@ -291,7 +303,8 @@ Surface {
                 if (!lifecycle.ready)
                     return;
                 const next = modelData?.sourceRole ?? SourceRole.none;
-                if (root.active && lifecycle.previousRole === SourceRole.none && next !== SourceRole.none && next !== SourceRole.fallback)
+                if (root.active && lifecycle.previousRole === SourceRole.none &&
+                    next !== SourceRole.none && next !== SourceRole.fallback)
                     modelData.entered();
                 lifecycle.previousRole = next;
             }

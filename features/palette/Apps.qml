@@ -7,6 +7,8 @@ import Quickshell
 Source {
     id: root
 
+    // True once the palette entered this Source; watches entries and
+    // debounces rebuilds.
     property bool started: false
     property bool built: false
     // Unfiltered app Items, sorted by name and rebuilt when entries change.

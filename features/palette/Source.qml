@@ -34,8 +34,8 @@ Scope {
     // following PaletteDelegate's interface. Extra fields stay source-specific.
     property var items: []
 
-    // Source role claimed for the current query; Sources whose role varies by
-    // query override sourceRoleFor.
+    // Source role for the current query; Sources whose role varies by query
+    // override sourceRoleFor.
     property string sourceRole: SourceRole.primary
 
     // Generic no-match message computed from the raw query.
@@ -50,7 +50,7 @@ Scope {
     // role activation), not on every query keystroke.
     signal entered
 
-    // Returns the Source role claimed for `query`.
+    // Returns the Source role for `query`.
     function sourceRoleFor(query) {
         return root.sourceRole;
     }

@@ -8,13 +8,19 @@ Source {
     id: root
 
     property var commands: []
-    items: Matcher.rankBy(root.candidates, root.query, root.relevance, candidate => candidate.item)
+    items: {
+        return Matcher.rankBy(root.candidates, root.query, root.relevance,
+            candidate => candidate.item);
+    }
 
     // Command ranking bands: exact alias ranks above finite Relevance; title
-    // or app Matcher Relevance (>= 0) beats keyword matches, which are mapped
-    // below zero while keeping their relative order.
+    // Matcher Relevance (>= 0) beats keyword matches, which are mapped below
+    // zero while keeping their relative order.
     readonly property real exactAliasRelevance: Number.POSITIVE_INFINITY
-    readonly property var candidates: Array.from(root.commands ?? []).map((command, index) => root.candidate(command, index))
+    readonly property var candidates: {
+        return Array.from(root.commands ?? []).map((command, index) =>
+            root.candidate(command, index));
+    }
 
     function candidate(command, index) {
         const item = ItemFactory.create({

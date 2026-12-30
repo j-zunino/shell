@@ -5,7 +5,7 @@ import Quickshell
 import qs.config
 import qs.services
 
-// Root fallback Source for inline calculation. Explicit `=` claims the palette
+// Root fallback Source for inline calculation. Explicit `=` takes the palette
 // exclusively; eligible bare queries offer a Fallback Item only when the
 // palette consults it. Query interpretation, identity rules, metadata, empty
 // messages and copy activation stay in this Source.
@@ -24,13 +24,8 @@ Source {
         return "";
     }
 
-    // Claim exclusive `=` or fallback for eligible bare queries.
-    sourceRole: root.sourceRoleFor(root.query)
-    items: root.sourceRole !== SourceRole.none && root.item ? [root.item] : []
-    loading: Calculator.busy
-
-    readonly property string term: root.query.trim()
-    readonly property bool explicitQuery: root.query.startsWith("=")
+    readonly property string term: root.termFor(root.query)
+    readonly property bool explicitQuery: root.isExplicit(root.query)
     readonly property string expression: {
         if (root.explicitQuery)
             return root.query.slice(1).trim();
@@ -48,21 +43,39 @@ Source {
             return true;
         return Calculator.plainNumber(formatted) && Calculator.plainNumber(Calculator.result) && Number(formatted) === Number(Calculator.result);
     }
-    readonly property var item: Calculator.result && (root.allowIdentity || !root.identityResult) ? ItemFactory.create({
+    readonly property var item: {
+        if (!Calculator.result ||
+            (!root.allowIdentity && root.identityResult))
+            return null;
+        return ItemFactory.create({
             id: "calc",
             title: Calculator.result,
             relevance: 0,
             expression: Calculator.formatted || Calculator.expression,
             value: root.clipboardValue(Calculator.result),
             delegate: resultItem
-        }) : null
+        });
+    }
+
+    // Take exclusive `=` or fallback for eligible bare queries.
+    sourceRole: root.sourceRoleFor(root.query)
+    items: root.sourceRole !== SourceRole.none && root.item ? [root.item] : []
+    loading: Calculator.busy
 
     onExpressionChanged: root.sync()
 
+    function isExplicit(query) {
+        return String(query ?? "").startsWith("=");
+    }
+
+    function termFor(query) {
+        return String(query ?? "").trim();
+    }
+
     function sourceRoleFor(query) {
-        if (String(query ?? "").startsWith("="))
+        if (root.isExplicit(query))
             return SourceRole.exclusive;
-        if (String(query ?? "").trim().length >= 3)
+        if (root.termFor(query).length >= 3)
             return SourceRole.fallback;
         return SourceRole.none;
     }

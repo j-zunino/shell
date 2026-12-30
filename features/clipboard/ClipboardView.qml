@@ -9,12 +9,14 @@ Source {
     id: root
 
     property int limit: 50
-    readonly property var sourceItems: history.entries.map(entry => ItemFactory.create({
-            id: entry.id,
-            title: entry.title,
-            kind: entry.kind,
-            glyph: Icons[entry.kind] ?? []
-        }))
+    readonly property var sourceItems: {
+        return history.entries.map(entry => ItemFactory.create({
+                id: entry.id,
+                title: entry.title,
+                kind: entry.kind,
+                glyph: Icons[entry.kind] ?? []
+            }));
+    }
 
     items: {
         if (!history.watching)

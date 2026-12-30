@@ -38,10 +38,10 @@ TextInput {
     }
 
     Keys.onPressed: e => {
-        const a = KeyMap.lookup(root.keyScope, e, root.text === "");
-        if (a) {
+        const action = KeyMap.lookup(root.keyScope, e, root.text === "");
+        if (action) {
             e.accepted = true;
-            root.action(a);
+            root.action(action);
         }
     }
 }

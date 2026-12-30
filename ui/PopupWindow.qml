@@ -81,15 +81,16 @@ PanelWindow {
         anchors.fill: parent
 
         Keys.onPressed: e => {
-            const a = KeyMap.lookup(root.keyScope || root.name, e) || KeyMap.lookup("common", e);
-            if (!a)
+            const action = KeyMap.lookup(root.keyScope || root.name, e) ||
+                KeyMap.lookup("common", e);
+            if (!action)
                 return;
 
             e.accepted = true;
-            if (a === KeyMap.actions.close)
+            if (action === KeyMap.actions.close)
                 root.hide();
             else
-                root.action(a);
+                root.action(action);
         }
     }
 
