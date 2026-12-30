@@ -20,7 +20,7 @@ Source {
     items: {
         if (!history.watching)
             return [];
-        return Matcher.filter(root.sourceItems, root.query, root.limit);
+        return Matcher.rank(root.sourceItems, root.query, root.limit);
     }
     placeholder: "Search clipboard…"
     icon: Icons.clip
