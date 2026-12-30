@@ -12,7 +12,7 @@ Source {
     // Unfiltered app Items, sorted by name and rebuilt when entries change.
     property var sourceItems: []
     items: root.built ? Matcher.rank(root.sourceItems, root.query) : []
-    loading: !root.built || settle.running
+    loading: root.started && (!root.built || settle.running)
 
     onEntered: root.start()
 
