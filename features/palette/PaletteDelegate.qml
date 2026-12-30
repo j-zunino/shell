@@ -8,13 +8,13 @@ Rectangle {
     property bool selected: false
     property int padding: Theme.spacingSm
 
+    readonly property bool highlighted: root.selected || hover.hovered
+
     radius: Theme.cornerRadius({
         outer: Theme.radius,
         margin: PaletteStyle.listPadding
     })
     color: root.highlighted ? Theme.selectedFill : "transparent"
-
-    readonly property bool highlighted: root.selected || hover.hovered
 
     signal clicked
     signal activated

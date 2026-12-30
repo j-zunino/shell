@@ -11,12 +11,12 @@ Item {
     property alias input: field
     property alias text: field.text
 
-    signal action(string name)
-
     implicitHeight: {
         const contentHeight = Math.max(field.implicitHeight, glyph.implicitHeight);
         return contentHeight + root.padding * 2;
     }
+
+    signal action(string name)
 
     Input {
         id: field

@@ -17,7 +17,7 @@ Scope {
     // Source-specific status message (e.g. watcher missing, list failed, empty
     // history). It takes precedence over the generic no-match message.
     property string statusMessage: ""
-    // Optional preview sidepanel, shown only while results exist.
+    // Optional preview sidepanel, shown only while Items exist.
     property Component sidepanel: null
     // Fraction of the palette width used by the sidepanel.
     property real sidepanelWidth: PaletteStyle.sidepanelWidth
@@ -38,8 +38,7 @@ Scope {
     // following PaletteDelegate's interface. Extra fields stay source-specific.
     property var items: []
 
-    // Dynamic Source role claimed for the current query:
-    // "none", "exclusive", "primary" or "fallback".
+    // Dynamic Source role claimed for the current query.
     property string sourceRole: SourceRole.primary
 
     // Generic no-match message computed from the raw query.

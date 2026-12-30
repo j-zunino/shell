@@ -24,6 +24,18 @@ Source {
         return "";
     }
 
+    // Claim exclusive `=` or fallback for bare queries; the palette decides
+    // whether fallback is consulted and gates evaluation through `consulted`.
+    sourceRole: {
+        if (root.explicitQuery)
+            return SourceRole.exclusive;
+        if (root.term.length >= 3)
+            return SourceRole.fallback;
+        return SourceRole.none;
+    }
+    items: root.consulted && root.sourceRole !== SourceRole.none && root.item ? [root.item] : []
+    loading: Calculator.busy
+
     readonly property string term: root.query.trim()
     readonly property bool explicitQuery: root.query.startsWith("=")
     // Query interpretation runs only while the palette consults this Source:
@@ -56,18 +68,6 @@ Source {
             value: root.clipboardValue(Calculator.result),
             delegate: resultItem
         }) : null
-
-    // Claim exclusive `=` or fallback for bare queries; the palette decides
-    // whether fallback is consulted and gates evaluation through `consulted`.
-    sourceRole: {
-        if (root.explicitQuery)
-            return SourceRole.exclusive;
-        if (root.term.length >= 3)
-            return SourceRole.fallback;
-        return SourceRole.none;
-    }
-    items: root.consulted && root.sourceRole !== SourceRole.none && root.item ? [root.item] : []
-    loading: Calculator.busy
 
     onExpressionChanged: root.sync()
 

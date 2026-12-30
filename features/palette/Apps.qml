@@ -7,10 +7,7 @@ import Quickshell
 Source {
     id: root
 
-    // True once the palette has entered this Source: desktop entries are then
-    // watched and rebuilds are debounced.
     property bool started: false
-    // True once sourceItems holds a built snapshot.
     property bool built: false
     // Unfiltered app Items, sorted by name and rebuilt when entries change.
     property var sourceItems: []

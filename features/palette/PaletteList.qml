@@ -19,19 +19,19 @@ Item {
         list.contentY = -root.padding;
     }
 
-    // Keep rows stable while results change; delegates read by index so query
-    // updates do not recreate list items.
-    function syncRows() {
+    // Keep delegates stable while Items change; delegates read by index so
+    // query updates do not recreate list Items.
+    function syncItems() {
         const count = root.items?.length ?? 0;
-        if (rows.count > count) {
-            rows.remove(count, rows.count - count);
+        if (itemsModel.count > count) {
+            itemsModel.remove(count, itemsModel.count - count);
             return;
         }
-        for (let i = rows.count; i < count; i++)
-            rows.append({});
+        for (let i = itemsModel.count; i < count; i++)
+            itemsModel.append({});
     }
 
-    onItemsChanged: root.syncRows()
+    onItemsChanged: root.syncItems()
 
     function next() {
         list.incrementCurrentIndex();
@@ -42,7 +42,7 @@ Item {
     }
 
     ListModel {
-        id: rows
+        id: itemsModel
     }
 
     ListView {
@@ -62,7 +62,7 @@ Item {
         preferredHighlightBegin: list.topMargin
         preferredHighlightEnd: height - list.bottomMargin
 
-        model: rows
+        model: itemsModel
 
         // Keep the cursor inside a list that just shrank.
         onCountChanged: {

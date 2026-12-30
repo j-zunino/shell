@@ -15,8 +15,8 @@ Singleton {
         return table;
     }
 
-    // Sources must normalize item keys once so matching never re-normalizes
-    // entries per keystroke.
+    // Sources must normalize Item keys once so matching never re-normalizes
+    // Items per keystroke.
     function normalize(text) {
         const lowered = String(text ?? "").toLowerCase();
         if (!/[^\x00-\x7f]/.test(lowered))
@@ -113,7 +113,7 @@ Singleton {
         const boundary = root.boundary;
 
         // Parallel arrays avoid one object allocation per match, which
-        // dominates filter cost on large result sets.
+        // dominates matching cost on large Item sets.
         const indices = [];
         const relevances = [];
         for (let i = 0; i < items.length; i++) {
@@ -138,42 +138,42 @@ Singleton {
         return selected;
     }
 
-    // Filters `items` by `term` and returns up to `limit` results ranked by
-    // Relevance, preserving item identity. Ties keep source order.
+    // Filters `items` by `term` and returns up to `limit` Items ranked by
+    // Relevance, preserving Item identity. Ties keep source order.
     function filter(items, term, limit) {
         const selected = root.select(items, term, limit);
-        const results = [];
+        const ranked = [];
         for (let k = 0; k < selected.indices.length; k++)
-            results.push(items[selected.indices[k]]);
-        return results;
+            ranked.push(items[selected.indices[k]]);
+        return ranked;
     }
 
     // Filters `items` by `term` and returns up to `limit` Item copies ranked by
     // Relevance, each carrying its numeric `relevance`. Ties keep source order.
     function rank(items, term, limit) {
         const selected = root.select(items, term, limit);
-        const results = [];
+        const ranked = [];
         for (let k = 0; k < selected.indices.length; k++) {
             const item = items[selected.indices[k]];
-            results.push(Object.assign({}, item, { relevance: selected.relevances[k] }));
+            ranked.push(Object.assign({}, item, { relevance: selected.relevances[k] }));
         }
-        return results;
+        return ranked;
     }
 
     // Ranks `candidates` by `term` through a custom Relevance function.
     // `relevance(candidate, query, tokens, boundary)` returns a numeric
     // Relevance or null for no match; `toItem` maps a candidate to the Item
-    // copied into the result. Ties keep source order.
+    // copied into the match. Ties keep source order.
     function rankBy(candidates, term, relevance, toItem, limit) {
         const query = normalize(term).trim();
         const max = limit ?? candidates.length;
-        const results = [];
+        const ranked = [];
         const copy = candidate => Object.assign({}, toItem ? toItem(candidate) : candidate);
         if (!query) {
             const count = Math.min(max, candidates.length);
             for (let i = 0; i < count; i++)
-                results.push(Object.assign(copy(candidates[i]), { relevance: 0 }));
-            return results;
+                ranked.push(Object.assign(copy(candidates[i]), { relevance: 0 }));
+            return ranked;
         }
 
         const tokens = root.tokenize(query);
@@ -196,7 +196,7 @@ Singleton {
         });
         const count = Math.min(max, matches.length);
         for (let k = 0; k < count; k++)
-            results.push(Object.assign(copy(matches[k].candidate), { relevance: matches[k].relevance }));
-        return results;
+            ranked.push(Object.assign(copy(matches[k].candidate), { relevance: matches[k].relevance }));
+        return ranked;
     }
 }

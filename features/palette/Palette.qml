@@ -15,10 +15,8 @@ Surface {
     // True while the palette is open and root Sources have entered; gates
     // dynamic role activation so typing cannot fire entered outside an open palette.
     property bool active: false
-
     padding: 0
     spacing: 0
-    implicitWidth: PaletteStyle.width
 
     readonly property var activeView: root.views.length ? root.views[root.views.length - 1] : null
     readonly property var declaredSources: Array.from(root.sources ?? [])
@@ -80,6 +78,9 @@ Surface {
     }
     readonly property int listWidth: Math.max(0, contentArea.width - root.sidepanelWidth)
     readonly property var currentItem: listArea.currentItem
+    readonly property var forwardingModel: root.activeView ? [root.activeView].concat(root.declaredSources) : root.declaredSources
+
+    implicitWidth: PaletteStyle.width
 
     signal dismissed
 
@@ -107,7 +108,7 @@ Surface {
                 return a.relevance > b.relevance ? -1 : 1;
             return a.sourceOrder - b.sourceOrder || a.order - b.order;
         });
-        return merged.map(entry => root.ownItem(entry.item, entry.source));
+        return merged.map(matched => root.ownItem(matched.item, matched.source));
     }
 
     // Exclusive Source Items keep their order while carrying their owning Source.
@@ -144,8 +145,6 @@ Surface {
             return source?.sourceRole === SourceRole.primary;
         return source?.sourceRole === SourceRole.primary || source?.sourceRole === SourceRole.fallback;
     }
-
-    readonly property var forwardingModel: root.activeView ? [root.activeView].concat(root.declaredSources) : root.declaredSources
 
     function forwardedQuery(source) {
         return root.activeView && source !== root.activeView ? "" : root.text;
@@ -316,9 +315,9 @@ Surface {
             id: indicator
 
             color: Theme.muted
+            visible: root.loading
             width: PaletteStyle.indicatorWidth
             height: separator.thickness
-            visible: root.loading
             anchors.verticalCenter: parent.verticalCenter
 
             XAnimator on x {
@@ -345,9 +344,9 @@ Surface {
                 id: listArea
 
                 items: root.items
+                visible: !root.emptyVisible && root.listWidth > 0
                 width: root.listWidth
                 height: contentArea.height
-                visible: !root.emptyVisible && root.listWidth > 0
 
                 onAccepted: index => root.accept(root.items[index])
             }
@@ -355,9 +354,9 @@ Surface {
             Item {
                 id: sidepanel
 
+                visible: root.showSidepanel && root.sidepanelWidth > 0
                 width: root.sidepanelWidth
                 height: contentArea.height
-                visible: root.showSidepanel && root.sidepanelWidth > 0
 
                 Separator {
                     id: sidepanelSeparator
@@ -385,8 +384,8 @@ Surface {
         EmptyState {
             title: "No results"
             description: root.emptyMessage
-            anchors.fill: parent
             visible: root.emptyVisible
+            anchors.fill: parent
         }
     }
 }

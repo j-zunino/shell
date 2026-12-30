@@ -28,16 +28,16 @@ PaletteDelegate {
         Icon {
             source: root.icon ? Quickshell.iconPath(root.icon, true) : ""
             size: root.iconSize
-            anchors.fill: parent
             visible: root.glyph.length === 0
+            anchors.fill: parent
         }
 
         Glyph {
             icon: root.glyph
             size: root.iconSize
             color: Theme.fg
-            anchors.fill: parent
             visible: root.glyph.length > 0
+            anchors.fill: parent
         }
     }
 
@@ -45,7 +45,7 @@ PaletteDelegate {
         id: titleText
 
         text: root.title
-        textFormat: Text.PlainText // never interpret entry text as rich text
+        textFormat: Text.PlainText // never interpret Item titles as rich text
         wrapMode: Text.NoWrap
         elide: Text.ElideRight
         color: Theme.fg
