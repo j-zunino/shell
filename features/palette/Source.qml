@@ -17,21 +17,19 @@ Scope {
     // Source-specific status message (e.g. watcher missing, list failed, empty
     // history). It takes precedence over the generic no-match message.
     property string statusMessage: ""
-    // Generic no-match message computed from the raw query.
-    readonly property string noMatchMessage: {
-        const term = root.query.trim();
-        return term ? "No matches for “" + term + "”" : "";
-    }
-    // Final empty-state message: the Source's status over the contract default.
-    readonly property string emptyMessage: root.statusMessage || root.noMatchMessage
     // Optional preview sidepanel, shown only while results exist.
     property Component sidepanel: null
     // Fraction of the palette width used by the sidepanel.
     property real sidepanelWidth: PaletteStyle.sidepanelWidth
 
-    // Raw palette input and current selection forwarded by the palette.
+    // Raw palette input and current selection forwarded by the palette while
+    // it consults this Source.
     property string query: ""
     property var currentItem: null
+    // True while the palette consults this Source for the current query: root
+    // Sources at the palette root, the active View, and fallback Sources only
+    // when primary Sources yield no Items.
+    property bool consulted: false
 
     property bool loading: false
     // Items: { id, title, key, relevance, icon?, glyph?, delegate?, ... }.
@@ -40,9 +38,17 @@ Scope {
     // following PaletteDelegate's interface. Extra fields stay source-specific.
     property var items: []
 
-    // Dynamic Source role for the current query:
+    // Dynamic Source role claimed for the current query:
     // "none", "exclusive", "primary" or "fallback".
-    property string sourceRole: "primary"
+    property string sourceRole: SourceRole.primary
+
+    // Generic no-match message computed from the raw query.
+    readonly property string noMatchMessage: {
+        const term = root.query.trim();
+        return term ? "No matches for “" + term + "”" : "";
+    }
+    // Final empty-state message: the Source's status over the contract default.
+    readonly property string emptyMessage: root.statusMessage || root.noMatchMessage
 
     // Fires when the Source becomes active (palette open, view push, dynamic
     // role activation), not on every query keystroke.

@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Quickshell
 import qs.ui
 import qs.config
 
@@ -21,11 +22,12 @@ Surface {
 
     readonly property var activeView: root.views.length ? root.views[root.views.length - 1] : null
     readonly property var declaredSources: Array.from(root.sources ?? [])
-    readonly property var exclusiveSources: root.declaredSources.filter(source => source?.sourceRole === "exclusive")
+    readonly property var exclusiveSources: root.declaredSources.filter(source => source?.sourceRole === SourceRole.exclusive)
     readonly property var exclusiveSource: root.exclusiveSources.length ? root.exclusiveSources[0] : null
-    readonly property var primarySources: root.declaredSources.filter(source => source?.sourceRole === "primary")
+    readonly property var primarySources: root.declaredSources.filter(source => source?.sourceRole === SourceRole.primary)
     readonly property var primarySource: root.primarySources.length ? root.primarySources[0] : null
-    readonly property var fallbackSources: root.declaredSources.filter(source => source?.sourceRole === "fallback")
+    readonly property var fallbackSources: root.declaredSources.filter(source => source?.sourceRole === SourceRole.fallback)
+    readonly property bool rootVisible: !root.activeView && !root.exclusiveSource
     readonly property var metadataSource: {
         if (root.activeView)
             return root.activeView;
@@ -35,37 +37,37 @@ Surface {
     }
     readonly property string placeholder: root.metadataSource ? root.metadataSource.placeholder : ""
     readonly property string emptyMessage: root.metadataSource ? root.metadataSource.emptyMessage : ""
-    readonly property var inputIcon: root.metadataSource ? root.metadataSource.icon : []
+    readonly property var inputIcon: root.metadataSource ? root.metadataSource.icon : Icons.search
     readonly property bool primaryLoading: root.primarySources.some(source => source?.loading ?? false)
-    readonly property var primaryItems: {
-        if (root.activeView || root.exclusiveSource)
-            return [];
-        return root.mergeSources(root.primarySources);
-    }
-    readonly property var fallbackItems: {
-        if (root.activeView || root.exclusiveSource || root.primaryLoading || root.primaryItems.length > 0)
-            return [];
-        return root.mergeSources(root.fallbackSources);
-    }
-    readonly property var items: {
+    readonly property var primaryItems: root.rootVisible ? root.mergeSources(root.primarySources) : []
+    // Winning precedence for the current query: "view" or a Source role.
+    readonly property string stage: {
         if (root.activeView)
-            return root.activeView.items;
+            return "view";
         if (root.exclusiveSource)
-            return root.exclusiveSource.items ?? [];
+            return SourceRole.exclusive;
         if (root.primaryLoading || root.primaryItems.length > 0)
+            return SourceRole.primary;
+        return SourceRole.fallback;
+    }
+    readonly property var fallbackItems: root.stage === SourceRole.fallback ? root.mergeSources(root.fallbackSources) : []
+    readonly property var items: {
+        if (root.stage === "view")
+            return root.activeView.items;
+        if (root.stage === SourceRole.exclusive)
+            return root.ownedItems(root.exclusiveSource);
+        if (root.stage === SourceRole.primary)
             return root.primaryItems;
         return root.fallbackItems;
     }
     readonly property bool hasItems: root.items.length > 0
     readonly property bool loading: {
-        if (root.activeView)
+        if (root.stage === "view")
             return root.activeView.loading;
-        if (root.exclusiveSource)
+        if (root.stage === SourceRole.exclusive)
             return root.exclusiveSource.loading ?? false;
-        if (root.primaryLoading)
-            return true;
-        if (root.primaryItems.length > 0)
-            return false;
+        if (root.stage === SourceRole.primary)
+            return root.primaryLoading;
         return root.fallbackSources.some(source => source?.loading ?? false);
     }
     readonly property bool emptyVisible: !root.loading && !root.hasItems && root.emptyMessage !== ""
@@ -83,16 +85,19 @@ Surface {
 
     // Merge Sources by Relevance, then declaration order. Ties keep the
     // declared Source order and each Source's own Item order, so an empty query
-    // lists apps before commands.
+    // lists apps before commands. Item copies carry their owning Source so
+    // activation needs no Source scan.
     function mergeSources(sources) {
         const merged = [];
         for (let i = 0; i < sources.length; i++) {
-            const items = sources[i]?.items ?? [];
+            const source = sources[i];
+            const items = source?.items ?? [];
             for (let j = 0; j < items.length; j++) {
                 merged.push({
                     item: items[j],
                     relevance: items[j]?.relevance ?? 0,
-                    source: i,
+                    source: source,
+                    sourceOrder: i,
                     order: j
                 });
             }
@@ -100,28 +105,60 @@ Surface {
         merged.sort((a, b) => {
             if (a.relevance !== b.relevance)
                 return a.relevance > b.relevance ? -1 : 1;
-            return a.source - b.source || a.order - b.order;
+            return a.sourceOrder - b.sourceOrder || a.order - b.order;
         });
-        return merged.map(entry => entry.item);
+        return merged.map(entry => root.ownItem(entry.item, entry.source));
     }
 
-    // The Item's owning Source activates it; the palette only applies the
-    // done-or-View outcome.
-    function sourceFor(item) {
-        for (const source of root.sources ?? []) {
-            const items = source?.items ?? [];
-            for (let i = 0; i < items.length; i++) {
-                if (items[i] === item)
-                    return source;
-            }
-        }
-        return null;
+    // Exclusive Source Items keep their order while carrying their owning Source.
+    function ownedItems(source) {
+        const items = source?.items ?? [];
+        const owned = [];
+        for (let i = 0; i < items.length; i++)
+            owned.push(root.ownItem(items[i], source));
+        return owned;
+    }
+
+    // Items are plain data; keep the owner reference out of JSON and
+    // enumeration while letting activation resolve it in one step.
+    function ownItem(item, source) {
+        const copy = Object.assign({}, item);
+        Object.defineProperty(copy, "source", {
+            value: source,
+            enumerable: false
+        });
+        return copy;
+    }
+
+    // True while the palette consults `source` for the current query. Root
+    // Sources see the query only at the palette root; a View sees it when
+    // active; fallback Sources only when primary Sources yield no Items.
+    function sourceConsulted(source) {
+        if (!root.active)
+            return false;
+        if (root.stage === "view")
+            return source === root.activeView;
+        if (root.stage === SourceRole.exclusive)
+            return source === root.exclusiveSource;
+        if (root.stage === SourceRole.primary)
+            return source?.sourceRole === SourceRole.primary;
+        return source?.sourceRole === SourceRole.primary || source?.sourceRole === SourceRole.fallback;
+    }
+
+    readonly property var forwardingModel: root.activeView ? [root.activeView].concat(root.declaredSources) : root.declaredSources
+
+    function forwardedQuery(source) {
+        return root.activeView && source !== root.activeView ? "" : root.text;
+    }
+
+    function forwardedItem(source) {
+        return root.activeView && source !== root.activeView ? null : root.currentItem;
     }
 
     function accept(item) {
         if (!item)
             return;
-        const source = root.activeView ?? root.sourceFor(item);
+        const source = root.activeView ?? item.source;
         if (!source)
             return;
         const next = source.activate(item);
@@ -131,8 +168,11 @@ Surface {
             root.dismissed();
     }
 
-    // Root Sources enter when the palette opens, not on every keystroke.
+    // Root Sources enter once when the palette opens, not on every keystroke
+    // or repeated open while already active.
     function enter() {
+        if (root.active)
+            return;
         root.active = true;
         for (const source of root.sources)
             source?.entered();
@@ -201,66 +241,56 @@ Surface {
     onTextChanged: listArea.resetPosition()
     onActiveViewChanged: root.activeView?.entered()
 
-    Binding {
-        target: root.activeView
-        property: "query"
-        value: root.text
-        when: root.activeView !== null
-    }
-
-    Binding {
-        target: root.activeView
-        property: "currentItem"
-        value: root.currentItem
-        when: root.activeView !== null
-    }
-
     Instantiator {
-        model: root.sources
+        model: root.forwardingModel
 
-        delegate: Binding {
+        delegate: Scope {
+            id: forwarding
+
             required property var modelData
 
-            target: modelData
-            property: "query"
-            value: root.text
+            Binding {
+                target: forwarding.modelData
+                property: "query"
+                value: root.forwardedQuery(forwarding.modelData)
+            }
+
+            Binding {
+                target: forwarding.modelData
+                property: "currentItem"
+                value: root.forwardedItem(forwarding.modelData)
+            }
+
+            Binding {
+                target: forwarding.modelData
+                property: "consulted"
+                value: root.sourceConsulted(forwarding.modelData)
+            }
         }
     }
 
     Instantiator {
-        model: root.sources
-
-        delegate: Binding {
-            required property var modelData
-
-            target: modelData
-            property: "currentItem"
-            value: root.currentItem
-        }
-    }
-
-    Instantiator {
-        model: root.activeView ? [root.activeView].concat(root.declaredSources) : root.declaredSources
+        model: root.declaredSources
 
         delegate: Connections {
             id: lifecycle
 
             required property var modelData
-            property string previousRole: "none"
+            property string previousRole: SourceRole.none
             property bool ready: false
 
             target: modelData
 
             Component.onCompleted: {
-                lifecycle.previousRole = modelData?.sourceRole ?? "none";
+                lifecycle.previousRole = modelData?.sourceRole ?? SourceRole.none;
                 lifecycle.ready = true;
             }
 
             function onSourceRoleChanged() {
                 if (!lifecycle.ready)
                     return;
-                const next = modelData?.sourceRole ?? "none";
-                if (root.active && next !== "none" && next !== lifecycle.previousRole)
+                const next = modelData?.sourceRole ?? SourceRole.none;
+                if (root.active && lifecycle.previousRole === SourceRole.none && next !== SourceRole.none)
                     modelData.entered();
                 lifecycle.previousRole = next;
             }
