@@ -34,11 +34,8 @@ ShellRoot {
             }
         ]
 
-        onOpened: arg => {
-            palette.text = arg;
-            palette.enter();
-        }
-        onHidden: palette.reset()
+        onOpened: arg => palette.open(arg)
+        onHidden: palette.close()
         onAction: name => palette.handleAction(name)
     }
 }

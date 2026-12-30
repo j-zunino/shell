@@ -169,7 +169,8 @@ Surface {
 
     // Root Sources enter once when the palette opens, not on every keystroke
     // or repeated open while already active.
-    function enter() {
+    function open(argument = "") {
+        root.text = argument;
         if (root.active)
             return;
         root.active = true;
@@ -193,6 +194,7 @@ Surface {
         if (!view)
             return;
         root.setViews(root.views.concat([view]));
+        view.entered();
     }
 
     function popView() {
@@ -201,7 +203,7 @@ Surface {
         root.setViews(root.views.slice(0, -1));
     }
 
-    function reset() {
+    function close() {
         root.active = false;
         root.setViews([]);
     }
@@ -238,7 +240,6 @@ Surface {
     }
 
     onTextChanged: listArea.resetPosition()
-    onActiveViewChanged: root.activeView?.entered()
 
     Instantiator {
         model: root.forwardingModel
